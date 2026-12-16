@@ -1,3 +1,5 @@
+> **Arsip:** Untuk instalasi manual dan manajemen pengguna V1.4.1, gunakan [UPGRADE_V1.4.1.md](UPGRADE_V1.4.1.md). Jangan jalankan ulang migrasi lama pada database yang sudah digunakan.
+
 # Panduan upgrade V1.4.0 Futsal
 Untuk proyek KOMPAK yang telah memakai database V1.2 atau V1.3.
 

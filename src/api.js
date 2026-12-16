@@ -32,7 +32,9 @@ export async function trackRegistration(registrationId,receiptToken){
 export async function createStaff(payload){
  if(demo)throw Error('Pembuatan akun nyata hanya tersedia dalam mode cloud.');
  await ensure();if(!token)throw Error('Masuk sebagai Admin Utama.');
- return parse(await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)}));
+ const response=await fetch('/api/users',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify(payload)});
+ if(!response.headers.get('content-type')?.includes('application/json'))throw Error('API manajemen pengguna tidak terpasang atau deployment lama. Periksa /api/users dan deploy root repository dengan folder functions.');
+ return parse(response);
 }
 export async function manageStaff(name,payload){
  if(demo)throw Error('Manajemen akun nyata hanya tersedia dalam mode cloud.');

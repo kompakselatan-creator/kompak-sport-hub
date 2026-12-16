@@ -1,3 +1,5 @@
+> **Arsip:** Untuk instalasi manual dan manajemen pengguna V1.4.1, gunakan [UPGRADE_V1.4.1.md](UPGRADE_V1.4.1.md). Jangan jalankan ulang migrasi lama pada database yang sudah digunakan.
+
 # KOMPAK Sport Hub V1.1 — upgrade dari RC1
 
 ## 1. Yang berubah

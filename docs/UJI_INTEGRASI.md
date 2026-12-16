@@ -1,3 +1,5 @@
+> **Arsip:** Untuk instalasi manual dan manajemen pengguna V1.4.1, gunakan [UPGRADE_V1.4.1.md](UPGRADE_V1.4.1.md). Jangan jalankan ulang migrasi lama pada database yang sudah digunakan.
+
 > **Arsip versi sebelumnya:** Untuk V1.4, ikuti [UPGRADE_V1.4.md](UPGRADE_V1.4.md). Jangan jalankan ulang migrasi lama pada database yang sudah terpasang.
 
 # Checklist wajib staging sebelum event nyata

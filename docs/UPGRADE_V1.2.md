@@ -1,3 +1,5 @@
+> **Arsip:** Untuk instalasi manual dan manajemen pengguna V1.4.1, gunakan [UPGRADE_V1.4.1.md](UPGRADE_V1.4.1.md). Jangan jalankan ulang migrasi lama pada database yang sudah digunakan.
+
 > **Arsip versi sebelumnya:** Untuk V1.4, ikuti [UPGRADE_V1.4.md](UPGRADE_V1.4.md). Jangan jalankan ulang migrasi lama pada database yang sudah terpasang.
 
 > ARSIP V1.2. Untuk upgrade dari V1.2 ke edisi futsal, gunakan [panduan V1.3](UPGRADE_V1.3_FUTSAL.md); tidak ada migrasi SQL baru.

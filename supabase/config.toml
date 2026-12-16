@@ -1,0 +1,9 @@
+# KOMPAK manages production database changes manually in SQL Editor.
+# Do not replay historical migrations over the already provisioned production database.
+project_id = "kompak-sport-hub"
+
+[db.migrations]
+enabled = false
+
+[db.seed]
+enabled = false

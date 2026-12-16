@@ -1,4 +1,5 @@
-// KOMPAK Sport Hub V1.4.0 Futsal — hotfix manajemen pengguna.
+// KOMPAK Sport Hub V1.4.1 Futsal — hotfix manajemen pengguna.
+import buildConfig from '../_shared/public-config.js';
 // Service/secret key is server-only. Only verified Admin Utama can create staff.
 const reply = (data, status = 200) => new Response(JSON.stringify(data), {
   status, headers: {'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}
@@ -16,6 +17,11 @@ async function publicConfig(env, request) {
   let key = clean(env.SUPABASE_PUBLISHABLE_KEY);
   if (base && !validUrl(base)) return {error:'SUPABASE_URL server tidak valid. Gunakan Project URL Supabase.'};
   if (key && !validPublic(key)) return {error:'SUPABASE_PUBLISHABLE_KEY server tidak valid. Gunakan publishable key.'};
+  // A build-generated module is more reliable than a static-asset binding.
+  if(buildConfig.mode==='cloud' && validUrl(buildConfig.url) && validPublic(buildConfig.key)){
+    if((base && base!==buildConfig.url)||(key && key!==buildConfig.key))return {error:'Konfigurasi Supabase server berbeda dengan aplikasi. Periksa variabel Production dan deploy ulang.'};
+    return {base:buildConfig.url,key:buildConfig.key};
+  }
   if (base && key) return {base, key};
   try {
     const asset = await env.ASSETS.fetch(new Request(new URL('/config.js', request.url)));
@@ -80,20 +86,56 @@ export async function onRequestPost({request,env}) {
     if(kind==='legacy')adminHeaders.Authorization='Bearer '+secret;
     // Read-only check. Admin permission has already been verified. Never return Auth user data.
     if(body?.action==='check_configuration'){
+      const stateResponse=await rpc('ksh_state',{});
+      if(!stateResponse.ok)return reply({message:'Fungsi database ksh_state tidak tersedia. Periksa pemasangan database V1.2.'},503);
+      const state=await stateResponse.json();
+      if(state.schemaVersion!=='1.2'||!Array.isArray(state.managedUsers))return reply({message:'Database manajemen pengguna V1.2 belum lengkap. Jalankan pemeriksaan database; jangan ulangi SQL awal.'},503);
       const check=await fetch(base+'/auth/v1/admin/users?page=1&per_page=1',{method:'GET',headers:adminHeaders,redirect:'error'});
       try{await check.body?.cancel();}catch{}
       if(check.status===401||check.status===403)return reply({message:'Supabase menolak secret/service_role key. Pastikan berasal dari project yang sama.'},503);
       if(!check.ok)return reply({message:'Pemeriksaan Auth Admin gagal (HTTP '+check.status+'). Coba lagi.'},502);
-      return reply({ok:true,version:'1.4.0',message:'Server manajemen pengguna siap. Akses Admin Utama dan secret Supabase diterima.'});
+      return reply({ok:true,version:'1.4.1',rosterVersion:state.rosterVersion||null,message:'Server manajemen pengguna siap. Akses Admin Utama dan secret Supabase diterima.'});
     }
+    const linking=body?.action==='link_existing';
+    if(body?.action && !['create','link_existing'].includes(body.action))return reply({message:'Aksi akun tidak dikenal.'},400);
     const {name,email,password,role,eventId}=body||{};
-    if (typeof name!=='string'||!name.trim()||name.length>100||typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||typeof password!=='string'||password.length<12||password.length>128||!['panitia','operator'].includes(role)||(eventId&&!uuid(eventId))) {
+    if (typeof name!=='string'||!name.trim()||name.length>100||typeof email!=='string'||email.length>254||!/^\S+@\S+\.\S+$/.test(email)||(!linking&&(typeof password!=='string'||password.length<12||password.length>128))||!['panitia','operator'].includes(role)||(eventId&&!uuid(eventId))) {
       return reply({message:'Periksa nama, email, password minimal 12 karakter, peran dan event.'},400);
     }
-    if(eventId){
-      const st=await rpc('ksh_state',{});
-      if(!st.ok) return reply({message:'Data event gagal diperiksa. Coba lagi.'},502);
-      if(!(await st.json()).events?.some(e=>e.id===eventId&&e.sport==='futsal'))return reply({message:'Event futsal tidak ditemukan.'},400);
+    let st;
+    {
+      const response=await rpc('ksh_state',{});
+      if(!response.ok) return reply({message:'Data pengguna/event gagal diperiksa. Coba lagi.'},502);
+      st=await response.json();
+      if(st.schemaVersion!=='1.2'||!Array.isArray(st.managedUsers))return reply({message:'Database manajemen pengguna V1.2 belum lengkap. Jangan menjalankan ulang SQL awal.'},503);
+      if(eventId&&!st.events?.some(e=>e.id===eventId&&e.sport==='futsal'))return reply({message:'Event futsal tidak ditemukan.'},400);
+    }
+    if(!linking&&st.managedUsers.some(x=>String(x.email||'').toLowerCase()===email.trim().toLowerCase()))return reply({message:'Email sudah menjadi akun petugas. Gunakan daftar Manajemen pengguna.'},409);
+    if(linking){
+      // Only an already authenticated Admin Utama can search by exact email.
+      // Never send an Auth directory, password, or arbitrary identifiers to the browser.
+      const exact=email.trim().toLowerCase();
+      if(st?.managedUsers?.some(x=>String(x.email||'').toLowerCase()===exact))
+        return reply({message:'Email sudah terhubung. Kelola status dan penugasan dari daftar pengguna.'},409);
+      let uid=null, exhausted=false;
+      for(let page=1;page<=20;page++){
+        const list=await fetch(base+'/auth/v1/admin/users?page='+page+'&per_page=100',{method:'GET',headers:adminHeaders,redirect:'error'});
+        if(list.status===401||list.status===403)return reply({message:'Supabase menolak secret/service_role key. Periksa Cloudflare Production.'},503);
+        if(!list.ok)return reply({message:'Pencarian akun lama gagal. Coba lagi.'},502);
+        const data=await list.json();
+        if(!Array.isArray(data.users))return reply({message:'Respons pencarian akun tidak sah.'},502);
+        const candidate=data.users.find(x=>String(x.email||'').toLowerCase()===exact);
+        if(candidate){
+          if(candidate.is_anonymous||!uuid(candidate.id)||!candidate.email_confirmed_at)
+            return reply({message:'Akun lama belum aktif sebagai pengguna email. Buat akun petugas baru atau gunakan akun lama yang sudah aktif.'},409);
+          uid=candidate.id;break;
+        }
+        if(data.users.length<100){exhausted=true;break;}
+      }
+      if(!uid)return reply({message:exhausted?'Email akun lama tidak ditemukan. Gunakan Buat akun petugas.':'Pencarian belum menemukan akun pada 2.000 pengguna pertama. Hubungi pengelola sistem untuk pemulihan akun ini.'},exhausted?404:409);
+      const linked=await rpc('ksh_user_manage',{p_action:'add',p_payload:{userId:uid,name:name.trim(),role,eventId:eventId||null}});
+      if(!linked.ok)return reply({message:'Akun ditemukan, tetapi tidak dapat dihubungkan. Pastikan bukan Admin Utama, bukan akun yang sudah terhubung, dan penugasan valid.'},409);
+      return reply({ok:true,userId:uid},200);
     }
     const created=await fetch(base+'/auth/v1/admin/users',{
       method:'POST',headers:adminHeaders,redirect:'error',
@@ -103,23 +145,23 @@ export async function onRequestPost({request,env}) {
     if(created.status===429)return reply({message:'Terlalu banyak permintaan. Tunggu sebentar sebelum mencoba kembali.'},429);
     if(!created.ok){
       let code='';try{const error=await created.json();code=error.error_code||error.code||'';}catch{}
-      if(['email_exists','user_already_exists'].includes(code))return reply({message:'Email sudah terdaftar. Gunakan email lain atau fitur Hubungkan akun lama.'},409);
+      if(created.status===409||['email_exists','user_already_exists'].includes(code))return reply({message:'Email sudah terdaftar. Gunakan email lain atau fitur Hubungkan akun lama.'},409);
       if(code==='weak_password')return reply({message:'Password tidak memenuhi aturan keamanan Supabase. Buat password yang lebih kuat.'},400);
       if(created.status>=500)return reply({message:'Supabase Auth sementara bermasalah. Periksa apakah akun sudah dibuat sebelum mencoba lagi.'},502);
       return reply({message:'Akun tidak dapat dibuat. Periksa email, kemungkinan sudah terdaftar, atau aturan password Supabase.'},400);
     }
     const user=await created.json(),uid=user.id||user.user?.id;
-    if(!uuid(uid))return reply({message:'Auth tidak mengembalikan identitas akun. Periksa dashboard Supabase sebelum mencoba lagi.'},502);
+    if(!uuid(uid))return reply({message:'Auth tidak mengembalikan identitas akun. Muat ulang daftar pengguna lalu gunakan Hubungkan akun lama dengan email yang sama jika diperlukan.'},502);
     try {
       const saved=await rpc('ksh_user_manage',{p_action:'add',p_payload:{userId:uid,name:name.trim(),role,eventId:eventId||null}});
       if(saved.ok)return reply({ok:true,userId:uid},201);
     } catch { /* Keep UID for admin-only recovery after uncertain writes. */ }
-    return reply({message:'Akun Auth dibuat, tetapi penugasan belum terkonfirmasi. Periksa Manajemen pengguna, atau hubungkan akun lama dengan UUID ini: '+uid},409);
+    return reply({message:'Akun Auth dibuat, tetapi penugasan belum terkonfirmasi. Muat ulang daftar pengguna. Jika belum muncul, pilih Hubungkan akun lama dan masukkan email yang sama.'},409);
   } catch {
     return reply({message:'Layanan manajemen pengguna sementara tidak tersedia. Periksa apakah akun sudah terdaftar sebelum mencoba lagi.'},502);
   }
 }
 // Public deployment marker only: deliberately no binding or credential information.
 export function onRequestGet(){
-  return reply({service:'KOMPAK Manajemen Pengguna',version:'1.4.0',edition:'futsal'});
+  return reply({service:'KOMPAK Manajemen Pengguna',version:'1.4.1',edition:'futsal'});
 }
