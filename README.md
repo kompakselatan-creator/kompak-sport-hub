@@ -98,3 +98,5 @@ otomatis beralih menjadi demo. Jangan mengisi secret/service_role.
 - `.github/workflows/ci.yml` — CI frontend, PostgreSQL dan browser.
 - Konfigurasi Cloudflare Pages melalui dashboard (tidak memerlukan Wrangler).
 - `docs/` — petunjuk deployment, uji dan operasional.
+
+- Deployment menggunakan Cloudflare Pages.
