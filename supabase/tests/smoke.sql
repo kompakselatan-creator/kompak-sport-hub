@@ -10,7 +10,7 @@
 \set reg1 '30000000-0000-4000-8000-000000000001'
 \set reg2 '30000000-0000-4000-8000-000000000002'
 \set doc '30000000-0000-4000-8000-000000000001/payment/40000000-0000-4000-8000-000000000001.pdf'
-insert into auth.users values (:'admin'),(:'owner'),(:'other'),(:'staff'),(:'operator');
+insert into auth.users(id) values (:'admin'),(:'owner'),(:'other'),(:'staff'),(:'operator');
 insert into ksh.admins values (:'admin');
 set role authenticated;
 select set_config('request.jwt.claim.sub',:'admin',false);
