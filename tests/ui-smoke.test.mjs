@@ -15,7 +15,23 @@ test('render dashboard and main pages in demo; finance hidden for operator',asyn
    await handlers.click({target:{closest:()=>({dataset:{do:'nav',id:page}})}});
    assert.ok(root.innerHTML.includes('<h1>'+title+'</h1>'),page);
   }
+  const click=(cmd,id,value)=>handlers.click({target:{closest:()=>({dataset:{do:cmd,id,value}})}});
+  for(const [key,title] of [['admin','Admin Utama'],['panitia','Panitia'],['operator','Operator pertandingan'],['participant','Official / manajer tim']]){
+   handlers.change({target:{id:'role-select',value:key}});
+   await click('nav','guide');assert.match(root.innerHTML,/<h1>Panduan Aplikasi<\/h1>/);
+   assert.ok(root.innerHTML.includes('>'+title+'</h2>'));
+   if(key==='admin'){
+    assert.match(root.innerHTML,/Langkah berikutnya/);
+    await click('guide-role',undefined,'operator');assert.match(root.innerHTML,/Input skor futsal/);
+   }else{
+    assert.doesNotMatch(root.innerHTML,/Pilih jenis panduan/);
+    assert.doesNotMatch(root.innerHTML,/data-id="finance"/);
+   }
+  }
   handlers.change({target:{id:'role-select',value:'operator'}});assert.doesNotMatch(root.innerHTML,/data-id="finance"/);
+  await click('public');assert.match(root.innerHTML,/data-do="public-guide"/);
+  await click('public-guide');assert.match(root.innerHTML,/<h1>Panduan Aplikasi<\/h1>/);assert.match(root.innerHTML,/Official \/ manajer tim/);assert.doesNotMatch(root.innerHTML,/Anggaran dan sponsorship/);
+  await click('public-home');assert.match(root.innerHTML,/Semangat Pemuda/);
   await handlers.click({target:{closest:()=>({dataset:{do:'public'}})}});assert.match(root.innerHTML,/Semangat Pemuda/);assert.doesNotMatch(root.innerHTML,/PRIVATE/);
  }finally{globalThis.setInterval=interval;}
 });
