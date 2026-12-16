@@ -1,0 +1,32 @@
+/* Run in GitHub Actions with Playwright installed, or on a computer with Chromium.
+   No data or credentials are sent to Supabase. */
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+const server=spawn(process.execPath,['scripts/server.mjs'],{stdio:'ignore'});
+let browser;
+try{
+ let ready=false;for(let i=0;i<30;i++){try{if((await fetch('http://127.0.0.1:5173')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready);
+ browser=await chromium.launch({headless:true});
+ const page=await browser.newPage({viewport:{width:1366,height:900}}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Pemeriksaan CI':undefined));
+ await page.goto('http://127.0.0.1:5173');await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+ await page.getByRole('button',{name:'Pendaftaran',exact:true}).click();
+ for(let n=1;n<=2;n++){
+  await page.getByRole('button',{name:'+ Daftar tim'}).click();await page.locator('input[name=team]').fill('CI Team '+n);await page.locator('input[name=manager]').fill('CI Manager '+n);
+  const names=page.locator('input[name=playerName]');for(let i=0;i<await names.count();i++)await names.nth(i).fill('CI Player '+n+'-'+i);
+  for(const f of await page.locator('input[name=playerRegion]').all())await f.fill('Kedamin');
+  await page.locator('input[name=consent]').check();await page.getByRole('button',{name:'Simpan pendaftaran'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+  const row=page.locator('tr').filter({hasText:'CI Team '+n});await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Setujui pemain'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+  await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Tandai lunas'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+ }
+ await page.getByRole('button',{name:'Event olahraga',exact:true}).click();await page.getByRole('button',{name:'Pendaftaran tutup',exact:true}).click();
+ await page.getByRole('button',{name:'Drawing & bagan',exact:true}).click();await page.getByRole('button',{name:'Mulai drawing'}).click();await page.getByRole('button',{name:'Kunci drawing'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Skor',exact:true}).click();await page.locator('input[name=scoreA]').fill('3');await page.locator('input[name=scoreB]').fill('1');await page.locator('select[name=final]').selectOption('true');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Laporan & arsip',exact:true}).click();assert.match(await page.locator('.summaryline').filter({hasText:'Juara I'}).first().innerText(),/CI Team/);
+ await page.getByRole('button',{name:'Keuangan & sponsor',exact:true}).click();await page.getByRole('button',{name:'+ Catat transaksi'}).click();await page.locator('input[name=amount]').fill('100000');await page.locator('textarea[name=description]').fill('Biaya simulasi');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});assert.equal(await page.getByText('Biaya simulasi',{exact:true}).count(),1);
+ await page.locator('#role-select').selectOption('operator');assert.equal(await page.getByRole('button',{name:'Keuangan & sponsor',exact:true}).count(),0);
+ await page.getByRole('button',{name:'Portal publik',exact:true}).click();await page.getByRole('button',{name:'Lihat event',exact:true}).last().click();assert.ok(await page.getByText('CI Team',{exact:false}).count()>0);
+ const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await mobile.goto('http://127.0.0.1:5173');await mobile.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ assert.deepEqual(errors,[]);console.log('Browser E2E PASS');
+}finally{await browser?.close();server.kill();}
