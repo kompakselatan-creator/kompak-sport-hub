@@ -1,3 +1,5 @@
+> **Arsip:** Untuk perbaikan error layanan manajemen pengguna, ikuti [UPGRADE_V1.4.2.md](UPGRADE_V1.4.2.md). Tidak ada SQL upgrade baru.
+
 # V1.4.1 Futsal — perbaikan Supabase Preview dan manajemen pengguna
 
 ## A. Penyebab masalah GitHub

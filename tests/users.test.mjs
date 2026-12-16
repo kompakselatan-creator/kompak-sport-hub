@@ -97,7 +97,7 @@ test('public deployment marker identifies hotfix without disclosing bindings',as
  assert.equal(r.status,200);
  assert.equal(r.headers.get('Cache-Control'),'no-store');
  const raw=await r.text();
- assert.deepEqual(JSON.parse(raw),{service:'KOMPAK Manajemen Pengguna',version:'1.4.1',edition:'futsal'});
+ assert.deepEqual(JSON.parse(raw),{service:'KOMPAK Manajemen Pengguna',version:'1.4.2',edition:'futsal'});
  assert.doesNotMatch(raw,/DO_NOT_DISCLOSE|PRIVATE_MARKER|SUPABASE/);
 });
 
@@ -165,5 +165,70 @@ test('link existing email retrieves only exact confirmed user and adds staff, no
   allowed=false;assert.equal((await onRequestPost({request:request(),env})).status,403);assert.equal(lookups,0);
   allowed=true;confirmed=false;assert.equal((await onRequestPost({request:request(),env})).status,409);assert.equal(linked,0);
   confirmed=true;const result=await onRequestPost({request:request(),env});assert.equal(result.status,200);assert.equal(linked,1);assert.doesNotMatch(await result.text(),/OTHER_PRIVATE_EMAIL|sb_secret_/);
+ }finally{globalThis.fetch=old;}
+});
+
+test('Cloudflare legacy runtime (pre fetch_redirect_error) supports readiness, account creation and linking with manual redirects',async()=>{
+ const old=globalThis.fetch;
+ const env={SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_FAKE1234567890',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_FAKE1234567890'};
+ const uid='11111111-2222-4333-8444-555555555555',calls=[];
+ const request=body=>new Request('https://kompak.example/api/users',{method:'POST',headers:{Authorization:'Bearer testtoken12345678901234567890','Content-Type':'application/json'},body:JSON.stringify(body)});
+ try{
+  globalThis.fetch=async(url,opt)=>{
+   // Reproduce the older Workers API: "error" is not a supported redirect mode.
+   if(opt.redirect==='error')throw new TypeError('Unsupported redirect mode');
+   assert.equal(opt.redirect,'manual');
+   const u=new URL(url); assert.equal(u.origin,env.SUPABASE_URL);calls.push([u.pathname,opt.method]);
+   if(u.pathname.endsWith('/ksh_admin_check'))return Response.json(true);
+   if(u.pathname.endsWith('/ksh_state'))return Response.json({schemaVersion:'1.2',rosterVersion:'1.4',managedUsers:[],events:[]});
+   if(u.pathname.endsWith('/admin/users')){
+    assert.equal(opt.headers.apikey,env.SUPABASE_SERVICE_ROLE_KEY);
+    if(opt.method==='POST'){assert.equal(JSON.parse(opt.body).email_confirm,true);return Response.json({id:uid});}
+    return Response.json({users:[{id:uid,email:'staff@example.invalid',email_confirmed_at:'2026-12-16T00:00:00Z'}]});
+   }
+   if(u.pathname.endsWith('/ksh_user_manage')){assert.equal(opt.headers.apikey,env.SUPABASE_PUBLISHABLE_KEY);return Response.json({ok:true});}
+   throw Error('unexpected path');
+  };
+  const staff={email:'staff@example.invalid',name:'CI Staff',role:'panitia'};
+  assert.equal((await onRequestPost({request:request({action:'check_configuration'}),env})).status,200);
+  assert.equal((await onRequestPost({request:request({...staff,action:'create',password:'random-CI-Password!'}),env})).status,201);
+  assert.equal((await onRequestPost({request:request({...staff,action:'link_existing'}),env})).status,200);
+  assert.ok(calls.some(([p,m])=>p.endsWith('/admin/users')&&m==='POST'));
+ }finally{globalThis.fetch=old;}
+});
+
+test('redirect responses fail closed, preserving stage diagnostics and never forwarding credentials',async()=>{
+ const old=globalThis.fetch,env={SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_FAKE1234567890',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_FAKE1234567890'};
+ const request=()=>new Request('https://kompak.example/api/users',{method:'POST',headers:{Authorization:'Bearer testtoken12345678901234567890','Content-Type':'application/json'},body:JSON.stringify({action:'check_configuration'})});
+ let at='ADMIN_CHECK',calls=[];
+ try{
+  globalThis.fetch=async(url,opt)=>{
+   assert.equal(opt.redirect,'manual');assert.equal(new URL(url).origin,env.SUPABASE_URL);
+   const p=new URL(url).pathname;calls.push(p);
+   if((at==='ADMIN_CHECK'&&p.endsWith('/ksh_admin_check'))||(at==='AUTH_CHECK'&&p.endsWith('/admin/users')))return new Response('private redirect body',{status:302,headers:{Location:'https://unexpected.example/private'}});
+   if(p.endsWith('/ksh_admin_check'))return Response.json(true);
+   if(p.endsWith('/ksh_state'))return Response.json({schemaVersion:'1.2',rosterVersion:'1.4',managedUsers:[]});
+   throw Error('unexpected path');
+  };
+  let result=await onRequestPost({request:request(),env});assert.equal(result.status,502);assert.deepEqual(calls,['/rest/v1/rpc/ksh_admin_check']);assert.equal((await result.json()).code,'KSH-ADMIN_CHECK-REDIRECT');
+  at='AUTH_CHECK';calls=[];result=await onRequestPost({request:request(),env});assert.equal(result.status,502);
+  const raw=await result.text();assert.match(raw,/KSH-AUTH_CHECK-REDIRECT/);assert.doesNotMatch(raw,/unexpected.example|private redirect body|sb_secret|testtoken/);assert.equal(calls.length,3);
+ }finally{globalThis.fetch=old;}
+});
+
+test('network/response errors identify the actual upstream stage without leaking error text',async()=>{
+ const old=globalThis.fetch,env={SUPABASE_URL:'https://fake.supabase.co',SUPABASE_PUBLISHABLE_KEY:'sb_publishable_FAKE1234567890',SUPABASE_SERVICE_ROLE_KEY:'sb_secret_FAKE1234567890'};
+ const request=()=>new Request('https://kompak.example/api/users',{method:'POST',headers:{Authorization:'Bearer testtoken12345678901234567890','Content-Type':'application/json'},body:JSON.stringify({action:'check_configuration'})});
+ let mode='network';
+ try{
+  globalThis.fetch=async(url,opt)=>{
+   assert.equal(opt.redirect,'manual');
+   const p=new URL(url).pathname;
+   if(p.endsWith('/ksh_admin_check'))return Response.json(true);
+   if(p.endsWith('/ksh_state')){if(mode==='network')throw Error('PRIVATE CONTENT sb_secret_LEAK');return new Response('PRIVATE CONTENT');}
+   throw Error('unexpected');
+  };
+  let r=await onRequestPost({request:request(),env});assert.equal(r.status,502);let body=await r.text();assert.match(body,/KSH-STATE-NETWORK/);assert.doesNotMatch(body,/PRIVATE CONTENT|sb_secret_LEAK/);
+  mode='invalid-json';r=await onRequestPost({request:request(),env});assert.equal(r.status,502);body=await r.text();assert.match(body,/KSH-STATE-RESPONSE/);assert.doesNotMatch(body,/PRIVATE CONTENT/);
  }finally{globalThis.fetch=old;}
 });

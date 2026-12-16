@@ -1,5 +1,5 @@
 // Current product edition. The shared engine and database remain extensible.
-export const EDITION = Object.freeze({version:'1.4.1',sport:'futsal',label:'Futsal',maxOutside:3});
+export const EDITION = Object.freeze({version:'1.4.2',sport:'futsal',label:'Futsal',maxOutside:3});
 const list = x => Array.isArray(x) ? x : [];
 export const isFutsal = e => e?.sport === EDITION.sport;
 export function scopeState(source) {

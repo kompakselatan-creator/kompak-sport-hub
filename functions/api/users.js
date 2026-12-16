@@ -1,4 +1,4 @@
-// KOMPAK Sport Hub V1.4.1 Futsal — hotfix manajemen pengguna.
+// KOMPAK Sport Hub V1.4.2 Futsal — hotfix manajemen pengguna.
 import buildConfig from '../_shared/public-config.js';
 // Service/secret key is server-only. Only verified Admin Utama can create staff.
 const reply = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -54,7 +54,43 @@ function secretKind(secret) {
   } catch { return null; }
 }
 
-export async function onRequestPost({request,env}) {
+// Cloudflare compatibility dates before 2026-12-22 may reject redirect:"error" itself.
+// Use the long-supported manual mode, then explicitly reject *all* redirects.
+// Do not follow Location or retry a privileged request to a different origin.
+const STAGES = Object.freeze({
+  ADMIN_CHECK:'verifikasi Admin Utama',
+  STATE:'pemeriksaan database pengguna',
+  AUTH_CHECK:'pemeriksaan secret pada Supabase Auth',
+  AUTH_LOOKUP:'pencarian akun lama',
+  AUTH_CREATE:'pembuatan akun Supabase Auth',
+  USER_SAVE:'penyimpanan peran dan penugasan'
+});
+class UpstreamFailure extends Error {
+  constructor(stage,kind){
+    const uncertain=stage==='AUTH_CREATE' || stage==='USER_SAVE';
+    super('[KSH-'+stage+'-'+kind+'] '+(kind==='REDIRECT'?'Supabase mengembalikan pengalihan yang diblokir saat ':kind==='RESPONSE'?'Respons Supabase tidak dapat dibaca saat ':'Koneksi Cloudflare ke Supabase gagal saat ')+STAGES[stage]+'. '+(uncertain?'Muat ulang daftar pengguna; jika akun belum terlihat, gunakan Hubungkan akun lama melalui email yang sama.':'Periksa Project URL, konfigurasi Production dan status Supabase; coba Periksa server kembali.'));
+    this.code='KSH-'+stage+'-'+kind;
+  }
+}
+async function upstream(stage,url,options){
+  let result;
+  try{
+    result=await fetch(url,{...options,redirect:'manual'});
+  }catch{
+    // Never return raw exception details, headers, request body, credentials or upstream URLs.
+    throw new UpstreamFailure(stage,'NETWORK');
+  }
+  if(result.status===0 || (result.status>=300 && result.status<400)){
+    try{await result.body?.cancel();}catch{}
+    throw new UpstreamFailure(stage,'REDIRECT');
+  }
+  return result;
+}
+async function jsonAt(response,stage){
+  try{return await response.json();}catch{throw new UpstreamFailure(stage,'RESPONSE');}
+}
+
+export async function onRequestPost({request,env={}}) {
   try {
     const origin = request.headers.get('Origin');
     if (origin && origin !== new URL(request.url).origin) return reply({message:'Origin tidak diizinkan.'},403);
@@ -64,14 +100,15 @@ export async function onRequestPost({request,env}) {
     const config = await publicConfig(env,request);
     if (config.error) return reply({message:config.error},503);
     const {base,key} = config;
-    const rpc = (name,body) => fetch(base+'/rest/v1/rpc/'+name,{
-      method:'POST', headers:{apikey:key,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify(body),redirect:'error'
+    const rpcStages={ksh_admin_check:'ADMIN_CHECK',ksh_state:'STATE',ksh_user_manage:'USER_SAVE'};
+    const rpc = (name,body) => upstream(rpcStages[name],base+'/rest/v1/rpc/'+name,{
+      method:'POST', headers:{apikey:key,Authorization:auth,'Content-Type':'application/json'},body:JSON.stringify(body)
     });
     const checked = await rpc('ksh_admin_check',{});
     if (checked.status === 401) return reply({message:'Sesi Admin Utama atau konfigurasi publishable key tidak valid. Login ulang dan periksa konfigurasi.'},401);
     if (checked.status === 403) return reply({message:'Akses Admin Utama diperlukan.'},403);
     if (!checked.ok) return reply({message:'Pemeriksaan akses admin gagal. Periksa koneksi Supabase dan fungsi SQL ksh_admin_check V1.2.'},502);
-    if (await checked.json() !== true) return reply({message:'Akses Admin Utama diperlukan.'},403);
+    if (await jsonAt(checked,'ADMIN_CHECK') !== true) return reply({message:'Akses Admin Utama diperlukan.'},403);
 
     // Report the exact missing/invalid secret binding only after admin verification.
     const secret = clean(env.SUPABASE_SERVICE_ROLE_KEY) || clean(env.SUPABASE_SECRET_KEY);
@@ -88,13 +125,13 @@ export async function onRequestPost({request,env}) {
     if(body?.action==='check_configuration'){
       const stateResponse=await rpc('ksh_state',{});
       if(!stateResponse.ok)return reply({message:'Fungsi database ksh_state tidak tersedia. Periksa pemasangan database V1.2.'},503);
-      const state=await stateResponse.json();
-      if(state.schemaVersion!=='1.2'||!Array.isArray(state.managedUsers))return reply({message:'Database manajemen pengguna V1.2 belum lengkap. Jalankan pemeriksaan database; jangan ulangi SQL awal.'},503);
-      const check=await fetch(base+'/auth/v1/admin/users?page=1&per_page=1',{method:'GET',headers:adminHeaders,redirect:'error'});
+      const state=await jsonAt(stateResponse,'STATE');
+      if(state?.schemaVersion!=='1.2'||!Array.isArray(state.managedUsers))return reply({message:'Database manajemen pengguna V1.2 belum lengkap. Jalankan pemeriksaan database; jangan ulangi SQL awal.'},503);
+      const check=await upstream('AUTH_CHECK',base+'/auth/v1/admin/users?page=1&per_page=1',{method:'GET',headers:adminHeaders});
       try{await check.body?.cancel();}catch{}
       if(check.status===401||check.status===403)return reply({message:'Supabase menolak secret/service_role key. Pastikan berasal dari project yang sama.'},503);
       if(!check.ok)return reply({message:'Pemeriksaan Auth Admin gagal (HTTP '+check.status+'). Coba lagi.'},502);
-      return reply({ok:true,version:'1.4.1',rosterVersion:state.rosterVersion||null,message:'Server manajemen pengguna siap. Akses Admin Utama dan secret Supabase diterima.'});
+      return reply({ok:true,version:'1.4.2',rosterVersion:state.rosterVersion||null,message:'Server manajemen pengguna siap. Akses Admin Utama dan secret Supabase diterima.'});
     }
     const linking=body?.action==='link_existing';
     if(body?.action && !['create','link_existing'].includes(body.action))return reply({message:'Aksi akun tidak dikenal.'},400);
@@ -106,8 +143,8 @@ export async function onRequestPost({request,env}) {
     {
       const response=await rpc('ksh_state',{});
       if(!response.ok) return reply({message:'Data pengguna/event gagal diperiksa. Coba lagi.'},502);
-      st=await response.json();
-      if(st.schemaVersion!=='1.2'||!Array.isArray(st.managedUsers))return reply({message:'Database manajemen pengguna V1.2 belum lengkap. Jangan menjalankan ulang SQL awal.'},503);
+      st=await jsonAt(response,'STATE');
+      if(st?.schemaVersion!=='1.2'||!Array.isArray(st.managedUsers))return reply({message:'Database manajemen pengguna V1.2 belum lengkap. Jangan menjalankan ulang SQL awal.'},503);
       if(eventId&&!st.events?.some(e=>e.id===eventId&&e.sport==='futsal'))return reply({message:'Event futsal tidak ditemukan.'},400);
     }
     if(!linking&&st.managedUsers.some(x=>String(x.email||'').toLowerCase()===email.trim().toLowerCase()))return reply({message:'Email sudah menjadi akun petugas. Gunakan daftar Manajemen pengguna.'},409);
@@ -119,11 +156,11 @@ export async function onRequestPost({request,env}) {
         return reply({message:'Email sudah terhubung. Kelola status dan penugasan dari daftar pengguna.'},409);
       let uid=null, exhausted=false;
       for(let page=1;page<=20;page++){
-        const list=await fetch(base+'/auth/v1/admin/users?page='+page+'&per_page=100',{method:'GET',headers:adminHeaders,redirect:'error'});
+        const list=await upstream('AUTH_LOOKUP',base+'/auth/v1/admin/users?page='+page+'&per_page=100',{method:'GET',headers:adminHeaders});
         if(list.status===401||list.status===403)return reply({message:'Supabase menolak secret/service_role key. Periksa Cloudflare Production.'},503);
         if(!list.ok)return reply({message:'Pencarian akun lama gagal. Coba lagi.'},502);
-        const data=await list.json();
-        if(!Array.isArray(data.users))return reply({message:'Respons pencarian akun tidak sah.'},502);
+        const data=await jsonAt(list,'AUTH_LOOKUP');
+        if(!Array.isArray(data?.users))return reply({message:'Respons pencarian akun tidak sah.'},502);
         const candidate=data.users.find(x=>String(x.email||'').toLowerCase()===exact);
         if(candidate){
           if(candidate.is_anonymous||!uuid(candidate.id)||!candidate.email_confirmed_at)
@@ -137,8 +174,8 @@ export async function onRequestPost({request,env}) {
       if(!linked.ok)return reply({message:'Akun ditemukan, tetapi tidak dapat dihubungkan. Pastikan bukan Admin Utama, bukan akun yang sudah terhubung, dan penugasan valid.'},409);
       return reply({ok:true,userId:uid},200);
     }
-    const created=await fetch(base+'/auth/v1/admin/users',{
-      method:'POST',headers:adminHeaders,redirect:'error',
+    const created=await upstream('AUTH_CREATE',base+'/auth/v1/admin/users',{
+      method:'POST',headers:adminHeaders,
       body:JSON.stringify({email:email.trim().toLowerCase(),password,email_confirm:true,user_metadata:{name:name.trim()}})
     });
     if(created.status===401||created.status===403)return reply({message:'Supabase menolak secret/service_role key. Pastikan masih aktif dan berasal dari project Supabase yang sama.'},503);
@@ -150,18 +187,19 @@ export async function onRequestPost({request,env}) {
       if(created.status>=500)return reply({message:'Supabase Auth sementara bermasalah. Periksa apakah akun sudah dibuat sebelum mencoba lagi.'},502);
       return reply({message:'Akun tidak dapat dibuat. Periksa email, kemungkinan sudah terdaftar, atau aturan password Supabase.'},400);
     }
-    const user=await created.json(),uid=user.id||user.user?.id;
+    const user=await jsonAt(created,'AUTH_CREATE'),uid=user?.id||user?.user?.id;
     if(!uuid(uid))return reply({message:'Auth tidak mengembalikan identitas akun. Muat ulang daftar pengguna lalu gunakan Hubungkan akun lama dengan email yang sama jika diperlukan.'},502);
     try {
       const saved=await rpc('ksh_user_manage',{p_action:'add',p_payload:{userId:uid,name:name.trim(),role,eventId:eventId||null}});
       if(saved.ok)return reply({ok:true,userId:uid},201);
-    } catch { /* Keep UID for admin-only recovery after uncertain writes. */ }
+    } catch(error) { if(error instanceof UpstreamFailure)return reply({code:error.code,message:error.message},502); }
     return reply({message:'Akun Auth dibuat, tetapi penugasan belum terkonfirmasi. Muat ulang daftar pengguna. Jika belum muncul, pilih Hubungkan akun lama dan masukkan email yang sama.'},409);
-  } catch {
-    return reply({message:'Layanan manajemen pengguna sementara tidak tersedia. Periksa apakah akun sudah terdaftar sebelum mencoba lagi.'},502);
+  } catch(error) {
+    if(error instanceof UpstreamFailure)return reply({code:error.code,message:error.message},502);
+    return reply({code:'KSH-REQUEST',message:'[KSH-REQUEST] Permintaan manajemen pengguna tidak dapat diproses. Muat ulang, masuk sebagai Admin Utama, lalu klik Periksa server.'},502);
   }
 }
 // Public deployment marker only: deliberately no binding or credential information.
 export function onRequestGet(){
-  return reply({service:'KOMPAK Manajemen Pengguna',version:'1.4.1',edition:'futsal'});
+  return reply({service:'KOMPAK Manajemen Pengguna',version:'1.4.2',edition:'futsal'});
 }

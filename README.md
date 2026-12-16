@@ -1,15 +1,15 @@
-# KOMPAK Sport Hub V1.4.1 — Edisi Futsal
+# KOMPAK Sport Hub V1.4.2 — Edisi Futsal
 
 Pusat pengelolaan turnamen futsal Komunitas Pemuda Kedamin: pendaftaran tanpa akun, official, pelatih, asisten pelatih, medis, pemain, sistem gugur, verifikasi, DSP, ID Card, jadwal, skor, keuangan, arsip dan PWA.
 
-**Hotfix V1.4.1: tidak ada migrasi database baru.** Paket ini memperbaiki alur pembuatan akun internal dan mencegah Supabase Preview mengulang migrasi historis pada alur pemeliharaan manual. Ikuti [Panduan upgrade V1.4.1](docs/UPGRADE_V1.4.1.md).
+**Hotfix V1.4.2: tidak ada migrasi database baru.** Perbaikan kompatibilitas Cloudflare untuk pembuatan akun internal: mode redirect manual, penolakan pengalihan secara eksplisit, dan kode diagnosis tahap kegagalan. Pengelolaan migrasi database manual tetap berlaku. Ikuti [Panduan upgrade V1.4.2](docs/UPGRADE_V1.4.2.md).
 
 ## Mulai cepat
 1. Backup. Jika Supabase memakai SQL Editor manual, nonaktifkan integrasi GitHub/automatic branching Supabase (bukan Cloudflare). Paket menyediakan `supabase/config.toml` dengan migrasi otomatis nonaktif.
 2. Jalankan `supabase/check_existing_database.sql` untuk memeriksa database. Jika V1.4 sudah terpasang, tidak perlu menjalankan SQL lagi. Jika masih V1.2, ikuti panduan V1.4 untuk satu upgrade roster.
 3. Ekstrak seluruh isi ke root clone repository GitHub main. Cloudflare Pages: build command `npm run build`, output `dist`, root kosong. 
 4. Pastikan SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY (Text) serta SUPABASE_SERVICE_ROLE_KEY (Secret) di Production. Deploy ulang.
-5. Buka /api/users untuk version 1.4.1. Admin Utama → Manajemen pengguna → Periksa server → Buat akun petugas. Akun dibuat tanpa konfirmasi email; hubungkan akun lama dengan email, bukan UUID. Uji staging dahulu.
+5. Buka /api/users untuk version 1.4.2. Admin Utama → Manajemen pengguna → Periksa server → Buat akun petugas. Akun dibuat tanpa konfirmasi email; hubungkan akun lama dengan email, bukan UUID. Uji staging dahulu.
 
 ## Fitur V1.4
 - Satu formulir: identitas tim, asal tim, satu official/manajer dan WhatsApp, personel pendamping (pelatih/asisten/medis), daftar pemain, nomor punggung unik 1–99, posisi opsional, pembayaran.
@@ -22,4 +22,4 @@ Pusat pengelolaan turnamen futsal Komunitas Pemuda Kedamin: pendaftaran tanpa ak
 
 ## Pengembangan dan tes
 Node >=20: `npm ci`, `npm test`, `npm run dev` (demo), `npm run build:demo`. Build cloud membutuhkan URL dan publishable key asli. Jangan simpan data nyata di demo.
-29 tes Node lulus; build demo dan cloud simulasi diperiksa. Tes PostgreSQL (termasuk concurrency dan metadata baru) serta E2E Chromium disertakan dalam CI; eksekusi database dan browser penuh belum dilakukan di lingkungan pembuatan. Uji staging diperlukan. Panduan versi lama hanya arsip teknis.
+32 tes Node lulus; build demo dan cloud simulasi diperiksa. Tes PostgreSQL (termasuk concurrency dan metadata baru) serta E2E Chromium disertakan dalam CI; eksekusi database dan browser penuh belum dilakukan di lingkungan pembuatan. Uji staging diperlukan. Panduan versi lama hanya arsip teknis.
