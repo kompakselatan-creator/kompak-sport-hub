@@ -7,8 +7,3 @@ export function normalizePhone(raw){
  if(!/^\+[1-9]\d{7,14}$/.test(p))throw Error('Masukkan nomor WhatsApp yang valid, misalnya 08xxxxxxxxxx atau +628xxxxxxxxxx.');
  return p;
 }
-export function normalizeOtp(raw){
- const code=String(raw??'').trim();
- if(!/^\d{6,10}$/.test(code))throw Error('Masukkan kode OTP angka sesuai pesan WhatsApp.');
- return code;
-}

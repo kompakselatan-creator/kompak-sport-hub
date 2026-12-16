@@ -5,3 +5,7 @@
 /* V1.1 mobile/PWA and registration */
 .qr-share{text-align:center;display:grid;justify-items:center;gap:14px}.qr-share svg{display:block;max-width:min(100%,280px);height:auto;border:1px solid var(--line);border-radius:8px}.qr-share input{width:100%;text-align:center}.verified-contact{padding:10px;background:#e8f7e8;border-radius:8px;color:#175541;font-size:13px}.install-link{display:inline-block;text-decoration:none;background:var(--lime);color:var(--green);padding:12px 16px;border-radius:9px;font-weight:700}.offline-card{max-width:540px;margin:12vh auto}.auth-switch{border-top:1px solid var(--line);padding-top:10px}.publicheader .row{flex-wrap:wrap;justify-content:flex-end}.otp-input input{letter-spacing:5px;font-size:20px}.otp-help{font-size:13px;color:var(--muted)}.passless-title{font-size:14px;font-weight:700}
 @media(max-width:560px){.publicheader{flex-wrap:wrap;gap:8px}.publicheader .row{justify-content:flex-start}.publicheader .row button{font-size:12px;padding:8px}.qr-share{min-width:0}.otp-input input{width:100%}}
+
+/* V1.2: registration receipt and mobile data tables. */
+#receipt-link{font-size:13px;overflow:hidden}.publicheader .row{gap:6px}
+@media(max-width:560px){.pagehead{flex-wrap:wrap}.pagehead .row{flex-wrap:wrap}.tablewrap{overflow-x:auto}.formgrid{min-width:0}}

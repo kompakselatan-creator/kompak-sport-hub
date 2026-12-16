@@ -1,35 +1,19 @@
-# KOMPAK Sport Hub — V1.1
+# KOMPAK Sport Hub V1.2
 
-Aplikasi turnamen futsal dan bola voli Komunitas Pemuda Kedamin, sistem gugur langsung, biaya pendaftaran dengan verifikasi manual, batas pemain luar daerah, role Admin Utama, Panitia, Operator, Official dan publik. Supabase PostgreSQL + Auth + Storage, GitHub, Cloudflare Pages.
+Komunitas Pemuda Kedamin — turnamen futsal/bola voli, sistem gugur, pendaftaran publik, kontrol pemain luar daerah, drawing, jadwal/live score, sponsor, keuangan dan LPJ. Supabase + GitHub + Cloudflare Pages. Prinsip: mudah digunakan, dirawat dan dikembangkan.
 
-## Upgrade RC1 yang sudah online
+**Upgrade dari V1.1:** baca [docs/UPGRADE_V1.2.md](docs/UPGRADE_V1.2.md). Jangan ulangi migrasi awal di database yang sudah online. Backup dan uji staging. Gunakan migrasi tambahan V1.2 saja.
 
-**Baca [docs/UPGRADE_V1.1.md](docs/UPGRADE_V1.1.md) sebelum memasang.** Backup, konfigurasi OTP WhatsApp (Twilio/Twilio Verify), uji staging, jalankan hanya migrasi V1.1, lalu upload/deploy. Jangan mengulang SQL awal, membuat database baru, atau memasukkan kunci rahasia di Github.
+### Fitur baru
+- Link & QR event membuka formulir publik langsung tanpa akun/password/OTP. Tidak memerlukan Twilio.
+- Sesi tamu Supabase di balik layar menjaga kepemilikan dokumen. Link pelacakan privat hanya untuk status.
+- Deadline WIB, slot aktif, idempotensi, lock per-event, kontrol revisi data.
+- Admin Manajemen pengguna, penugasan event dan pengaktifan/nonaktif. Pages Function /api/users membutuhkan secret server; jangan letakkan di frontend.
+- PWA tetap, akses transaksi online (offline hanya halaman aman), panduan dalam aplikasi.
 
-Versi ini menambahkan PWA (installable pada perangkat/browser yang mendukung), link pendaftaran khusus event, QR Code lokal, OTP WhatsApp melalui Supabase Phone Auth, penautan nomor ke akun official email lama, dan panduan aplikasi. Pengunjung tetap dapat melihat event dan skor tanpa login. Admin dan petugas tetap dapat login dengan email/password. Verifikasi nomor bukan verifikasi identitas kependudukan. Offline hanya halaman aman; operasi data harus online.
+### Pengembangan lokal
+Node >=20. `npm ci`, `npm test`, `npm run dev`, `npm run build:demo`. Demo bukan lingkungan OTP/publik produksi; pengujian alur guest menggunakan fetch mock. Build Cloudflare Pages: `npm run build`, output `dist`. Variabel `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, opsional `KSH_TURNSTILE_SITE_KEY`; secret server `SUPABASE_SERVICE_ROLE_KEY`.
 
-## Lokal dan build
+Lihat [panduan upgrade](docs/UPGRADE_V1.2.md) dan [uji integrasi RC1](docs/UJI_INTEGRASI.md). Dokumen versi lama hanya referensi arsip. QR encoder: src/vendor/QR-LICENSE.txt.
 
-Node 20+.
-```sh
-npm ci
-npm test
-npm run dev
-npm run build:demo
-```
-Mode demo menggunakan data fiktif lokal, tidak mengirim OTP WhatsApp. Jangan input data asli pada demo.
-
-Produksi Cloudflare Pages (Git):
-- Build command: `npm run build`
-- Output: `dist`
-- Root: kosong jika package.json di root
-- Variables: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, opsional `KSH_TURNSTILE_SITE_KEY`.
-
-## Dokumen
-
-- [Panduan upgrade V1.1](docs/UPGRADE_V1.1.md)
-- [Uji integrasi awal](docs/UJI_INTEGRASI.md)
-- [Referensi panduan RC1](docs/README_RC1_REFERENSI.md)
-- QR encoder vendored `src/vendor/QR-LICENSE.txt`.
-
-Status: pengujian lokal dan build lulus; belum diuji terhadap layanan Supabase/Twilio nyata, PostgreSQL nyata atau perangkat fisik. Uji staging dahulu.
+Status: build dan pengujian lokal berhasil; database dan platform produksi belum diuji langsung. Jalankan staging dan CI terlebih dahulu.

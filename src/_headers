@@ -13,3 +13,6 @@
   Cache-Control: no-cache
 /manifest.webmanifest
   Cache-Control: no-cache
+
+/api/*
+  Cache-Control: no-store
