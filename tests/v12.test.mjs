@@ -50,7 +50,7 @@ test('deadlines are WIB regardless of browser zone, receipt is high entropy and 
 test('guest REST session never sends phone, email, password, OTP; tracking does not require authentication',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'ksh-test-'));let restore={fetch:globalThis.fetch,location:globalThis.location,sessionStorage:globalThis.sessionStorage};
  try{
-  for(const f of ['api.js','engine.js'])await cp(new URL('../src/'+f,import.meta.url),join(dir,f));
+  for(const f of ['api.js','engine.js','edition.js','personnel.js'])await cp(new URL('../src/'+f,import.meta.url),join(dir,f));
   await writeFile(join(dir,'package.json'),'{"type":"module"}');
   await writeFile(join(dir,'config.js'),"export default {mode:'cloud',url:'https://fictional.supabase.co',key:'sb_publishable_FAKE'}");
   globalThis.location={hash:'',origin:'https://kompak.example',pathname:'/',search:''};

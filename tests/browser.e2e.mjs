@@ -7,22 +7,27 @@ const server=spawn(process.execPath,['scripts/server.mjs'],{stdio:'ignore'});
 let browser;
 try{
  let ready=false;for(let i=0;i<30;i++){try{if((await fetch('http://127.0.0.1:5173')).ok){ready=true;break;}}catch{}await new Promise(r=>setTimeout(r,250));}assert.ok(ready);
- browser=await chromium.launch({headless:true});
+ browser=await chromium.launch({headless:true,...(process.env.KSH_BROWSER_EXECUTABLE?{executablePath:process.env.KSH_BROWSER_EXECUTABLE}:{})});
  const page=await browser.newPage({viewport:{width:1366,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Pemeriksaan CI':undefined));
  await page.goto('http://127.0.0.1:5173');await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+ await page.getByRole('button',{name:'+ Buat event',exact:true}).click();
+ assert.equal(await page.locator('dialog select[name=sport]').count(),0);
+ assert.equal(await page.locator('dialog select[name=bestOf]').count(),0);
+ assert.equal(await page.locator('dialog input[name=maxOutside]').getAttribute('max'),'3');
+ await page.getByRole('button',{name:'Batal',exact:true}).click();
  await page.getByRole('button',{name:'Pendaftaran',exact:true}).click();
  for(let n=1;n<=2;n++){
-  await page.getByRole('button',{name:'+ Daftar tim'}).click();await page.locator('input[name=team]').fill('CI Team '+n);await page.locator('input[name=manager]').fill('CI Manager '+n);
+  await page.getByRole('button',{name:'+ Daftar tim'}).click();assert.match(await page.locator('#roster-count').innerText(),/5 \/ 14 pemain/);await page.locator('input[name=team]').fill('CI Team '+n);await page.locator('input[name=manager]').fill('CI Manager '+n);await page.locator('input[name=teamOrigin]').fill('Kedamin');await page.locator('input[name=person_coach_0]').fill('CI Coach '+n);await page.locator('input[name=person_medical_0]').fill('CI Medic '+n);const jersey=page.locator('input[name=playerNumber]');for(let i=0;i<await jersey.count();i++)await jersey.nth(i).fill(String(i+1));
   const names=page.locator('input[name=playerName]');for(let i=0;i<await names.count();i++)await names.nth(i).fill('CI Player '+n+'-'+i);
   for(const f of await page.locator('input[name=playerRegion]').all())await f.fill('Kedamin');
   await page.locator('input[name=consent]').check();await page.getByRole('button',{name:'Simpan pendaftaran'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
   const row=page.locator('tr').filter({hasText:'CI Team '+n});await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Setujui pemain'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
-  await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Tandai lunas'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+  await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Tandai lunas'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Daftar susunan tim / DSP'}).click();assert.match(await page.locator('.document-page').innerText(),/CI Coach/);await page.getByRole('button',{name:'ID Card',exact:true}).click();assert.equal(await page.locator('.id-card').count(),8);await page.getByRole('button',{name:'← Kembali'}).click();
  }
- await page.getByRole('button',{name:'Event olahraga',exact:true}).click();await page.getByRole('button',{name:'Pendaftaran tutup',exact:true}).click();
+ await page.getByRole('button',{name:'Event futsal',exact:true}).click();await page.getByRole('button',{name:'Pendaftaran tutup',exact:true}).click();
  await page.getByRole('button',{name:'Drawing & bagan',exact:true}).click();await page.getByRole('button',{name:'Mulai drawing'}).click();await page.getByRole('button',{name:'Kunci drawing'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
- await page.getByRole('button',{name:'Skor',exact:true}).click();await page.locator('input[name=scoreA]').fill('3');await page.locator('input[name=scoreB]').fill('1');await page.locator('select[name=final]').selectOption('true');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
+ await page.getByRole('button',{name:'Skor',exact:true}).click();assert.equal(await page.locator('textarea[name=sets]').count(),0);await page.locator('input[name=scoreA]').fill('3');await page.locator('input[name=scoreB]').fill('1');await page.locator('select[name=final]').selectOption('true');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Laporan & arsip',exact:true}).click();assert.match(await page.locator('.summaryline').filter({hasText:'Juara I'}).first().innerText(),/CI Team/);
  await page.getByRole('button',{name:'Keuangan & sponsor',exact:true}).click();await page.getByRole('button',{name:'+ Catat transaksi'}).click();await page.locator('input[name=amount]').fill('100000');await page.locator('textarea[name=description]').fill('Biaya simulasi');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});assert.equal(await page.getByText('Biaya simulasi',{exact:true}).count(),1);
  await page.locator('#role-select').selectOption('operator');assert.equal(await page.getByRole('button',{name:'Keuangan & sponsor',exact:true}).count(),0);

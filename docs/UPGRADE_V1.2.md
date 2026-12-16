@@ -1,3 +1,7 @@
+> **Arsip versi sebelumnya:** Untuk V1.4, ikuti [UPGRADE_V1.4.md](UPGRADE_V1.4.md). Jangan jalankan ulang migrasi lama pada database yang sudah terpasang.
+
+> ARSIP V1.2. Untuk upgrade dari V1.2 ke edisi futsal, gunakan [panduan V1.3](UPGRADE_V1.3_FUTSAL.md); tidak ada migrasi SQL baru.
+
 # KOMPAK Sport Hub V1.2 — panduan upgrade
 ## Kondisi awal yang diperiksa
 Hasil pemeriksaan CSV pengguna: V1.1 terpasang, 12 tabel, RLS aktif, bucket dokumen private, 1 Admin Utama, 0 event, 0 pendaftaran. Gunakan database yang sudah ada.

@@ -1,3 +1,9 @@
+> **Arsip versi sebelumnya:** Untuk V1.4, ikuti [UPGRADE_V1.4.md](UPGRADE_V1.4.md). Jangan jalankan ulang migrasi lama pada database yang sudah terpasang.
+
+# Arsip panduan pemasangan awal RC1
+
+> Untuk proyek V1.2 yang sudah terpasang, **ikuti [UPGRADE_V1.3_FUTSAL.md](UPGRADE_V1.3_FUTSAL.md)**. Jangan menjalankan ulang SQL dari dokumen arsip ini.
+
 # Panduan memasang KOMPAK Sport Hub 1.0 RC1
 
 Ikuti urutan di bawah. Gunakan akun yang dikelola KOMPAK. Jangan membagikan

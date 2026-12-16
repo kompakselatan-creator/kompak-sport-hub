@@ -9,3 +9,43 @@
 /* V1.2: registration receipt and mobile data tables. */
 #receipt-link{font-size:13px;overflow:hidden}.publicheader .row{gap:6px}
 @media(max-width:560px){.pagehead{flex-wrap:wrap}.pagehead .row{flex-wrap:wrap}.tablewrap{overflow-x:auto}.formgrid{min-width:0}}
+
+/* Futsal edition: direct, compact roster limits. */
+.roster-count{background:#e8f7e8;color:#174d3d;font-weight:700;border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.roster-count.roster-invalid{background:#fff2d5;color:#794a11}
+.brand span{letter-spacing:.07em}
+@media(max-width:560px){.brand span{font-size:10px}.roster-count{font-size:13px}}
+
+/* V1.4: responsive registration and printable team administration. */
+.form-section{padding:12px 0 4px;border-top:1px solid var(--line);margin-top:6px}
+.form-section h3{font-weight:750;color:var(--green)}
+.playerrow.v14-player{grid-template-columns:minmax(0,1.5fr) minmax(0,.65fr) minmax(0,.9fr) minmax(0,1.2fr) minmax(0,.8fr) 36px;border:1px solid var(--line);padding:10px;border-radius:8px;background:#fff;align-items:end}
+.v14-player label{min-width:0}.v14-player input,.v14-player select{width:100%;min-width:0;padding:8px}
+.document-page{max-width:1100px;margin:26px auto;padding:22px 26px;display:grid;gap:18px;background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+.document-toolbar{padding-bottom:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.document-heading{display:grid;gap:10px;border-bottom:2px solid var(--green);padding-bottom:14px}
+.document-heading .brand span{color:var(--green2)}
+.document-heading h1{font-size:30px}.document-heading p{color:var(--muted)}
+.doc-status{padding:10px 14px;background:#e9f7e3;color:var(--green);font-weight:750;border-radius:8px}
+.sign-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;text-align:center;margin:20px 0}
+.signature-space{height:60px}
+.doc-team{display:grid;gap:8px;border-bottom:1px solid var(--line);padding:12px 0}
+.id-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,295px),1fr));gap:14px}
+.id-card{border:1.3px solid var(--green);border-radius:10px;overflow:hidden;min-height:185px;background:#fff;display:grid;grid-template-rows:auto 1fr auto;break-inside:avoid}
+.id-top,.id-bottom{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 13px;background:var(--green);color:white}
+.id-top img{width:32px;height:32px}.id-top div{min-width:0;display:grid;flex:1}.id-top small,.id-bottom small{color:#d2e6db;font-size:10px}.id-top span{font-size:11px;font-weight:700;text-align:right;white-space:normal}
+.id-body{display:flex;align-items:center;gap:14px;padding:16px;min-width:0;overflow-wrap:anywhere}
+.id-body h2{font-size:19px;line-height:1.25;letter-spacing:0}.id-body p{font-weight:650}
+.jersey-badge{background:var(--lime);color:var(--green);min-width:58px;padding:10px 7px;border-radius:9px;text-align:center;font-size:26px;font-weight:800}
+.id-bottom{font-size:11px;background:#eff5ec;color:var(--green);flex-wrap:wrap}.id-bottom small{color:var(--green)}
+@media(max-width:700px){.playerrow.v14-player{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.v14-player label:first-child{grid-column:1/-1}.document-page{margin:8px;padding:14px;box-shadow:none}.document-heading h1{font-size:24px}}
+@media print{
+ @page{size:A4;margin:12mm}
+ .document-page{display:block;border:0;border-radius:0;padding:0;margin:0;max-width:none;box-shadow:none;color:#111}
+ .document-toolbar{display:none!important}.document-heading{margin-bottom:12px}.document-page h2{margin-top:12px}.document-page table{font-size:10pt;width:100%}.document-page .tablewrap{overflow:visible}
+ .document-page tr{break-inside:avoid}.document-page thead{display:table-header-group}.document-page section.doc-team{break-before:auto}
+ .id-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4mm;margin-top:4mm}
+ .id-card{border-radius:3mm;min-height:47mm;break-inside:avoid;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+ .id-body{padding:3mm}.id-body h2{margin:0;font-size:12pt}.id-top,.id-bottom{padding:2.5mm}.id-top small,.id-bottom small{font-size:8pt}
+ .sign-grid{break-inside:avoid}
+}

@@ -1,4 +1,6 @@
 import config from './config.js';import {blank,reduce,id} from './engine.js';
+import {scopeState,isFutsal} from './edition.js';
+import {normalizeRoster,readLimits} from './personnel.js';
 export const demo=config.mode==='demo';export const captchaSiteKey=config.captchaSiteKey||'';const STORE='ksh-demo-v1rc',SESSION='ksh-session-v1';let token=null,refreshToken=null,expires=0,refreshPromise=null;export let recovery=false;
 function seed(){const s=blank();s.events=[{id:id(),name:'KOMPAK Futsal Cup',sport:'futsal',category:'Putra',status:'open',region:'Wilayah lokal (contoh)',fee:300000,quota:32,minPlayers:5,maxPlayers:14,maxOutside:3,bestOf:3,third:true,start:'2027-01-16',end:'2027-01-18',venue:'Lapangan Kedamin (contoh)',paymentInstructions:'Simulasi pembayaran, jangan transfer.',description:'Event simulasi. Silakan ubah aturan sesuai keputusan panitia.'}];return s;}
 function local(){try{const val=localStorage.getItem(STORE);if(val)return JSON.parse(val);}catch{}const s=seed();localStorage.setItem(STORE,JSON.stringify(s));return s;}
@@ -38,10 +40,13 @@ export async function manageStaff(name,payload){
 }
 export async function updatePassword(password){await ensure();await request('/auth/v1/user',{password},true,'PUT');recovery=false;}
 export async function logout(){if(token){try{await request('/auth/v1/logout',{},true);}catch{} }session({});recovery=false;return state();}
-export async function state(){if(demo)return local();try{await ensure();return await request('/rest/v1/rpc/ksh_state',{});}catch(e){if(e.status===401||/Akun petugas nonaktif/.test(e.message)||(!token&&e.status===400)){session({});return request('/rest/v1/rpc/ksh_state',{},false);}throw e;}}
-export async function action(name,p,role){if(demo){let s=local();s.role=role||'admin';s=reduce(s,name,p);s.role='admin';localStorage.setItem(STORE,JSON.stringify(s));return s;}await ensure();await request('/rest/v1/rpc/ksh_action',{p_action:name,p_payload:p});return state();}
+export async function state(){if(demo)return scopeState(local());try{await ensure();return scopeState(await request('/rest/v1/rpc/ksh_state',{}));}catch(e){if(e.status===401||/Akun petugas nonaktif/.test(e.message)||(!token&&e.status===400)){session({});return scopeState(await request('/rest/v1/rpc/ksh_state',{},false));}throw e;}}
+export async function action(name,p,role){if(name==='event_save'&&!isFutsal(p))throw Error('Edisi ini hanya mendukung event futsal.');if(demo){let s=local();s.role=role||'admin';
+ if(name==='event_save'){const old=s.events.find(e=>e.id===p.id);const limits=p.personnelLimits||readLimits({},old);if(old&&s.registrations.some(r=>r.eventId===p.id)&&JSON.stringify(readLimits({},old))!==JSON.stringify(limits))throw Error('Batas personel terkunci setelah pendaftaran.');p={...p,personnelLimits:limits};}
+ if(['register','registration_update'].includes(name)){const e=s.events.find(e=>e.id===p.eventId);if(e?.sport==='futsal')p={...p,...normalizeRoster(p,e)};}
+ s=reduce(s,name,p);s.role='admin';localStorage.setItem(STORE,JSON.stringify(s));return scopeState(s);}await ensure();await request('/rest/v1/rpc/ksh_action',{p_action:name,p_payload:p});return state();}
 const fileTypes={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const fileURL=(bucket,path)=>config.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/');
 export async function uploadDocument(regId,kind,file){if(demo)throw Error('Unggah dokumen hanya tersedia pada database terhubung.');if(!file||!fileTypes[file.type]||file.size<=0||file.size>5*1024*1024)throw Error('Pilih PDF/JPG/PNG/WebP maksimal 5 MB.');await ensure();const path=regId+'/'+kind+'/'+id()+'.'+fileTypes[file.type];await parse(await fetch(fileURL('ksh-documents',path),{method:'POST',headers:headers(true,{'Content-Type':file.type,'x-upsert':'false'}),body:file}));return path;}
 export async function downloadDocument(path){if(demo)throw Error('Dokumen hanya tersedia di mode cloud.');await ensure();const r=await fetch(config.url+'/storage/v1/object/authenticated/ksh-documents/'+path.split('/').map(encodeURIComponent).join('/'),{headers:headers()});if(!r.ok)throw Error('Dokumen tidak dapat diunduh.');const blob=await r.blob();const uri=URL.createObjectURL(blob),a=document.createElement('a');a.href=uri;a.download='KOMPAK-'+path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000);}
-export function reset(){localStorage.removeItem(STORE);return local();}
+export function reset(){localStorage.removeItem(STORE);return scopeState(local());}

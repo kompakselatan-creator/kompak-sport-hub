@@ -19,7 +19,7 @@ test('direct registration link opens form without login; anonymous signup occurs
    querySelector:s=>s==='#app'?root:s==='#toast'?toast:s==='dialog'?dialog:s==='dialog[open]'&&dialog?.open?dialog:null,
    addEventListener:(name,fn)=>handlers[name]=fn,hidden:false,
    createElement(tag){
-    assert.equal(tag,'dialog');const form={dataset:{},querySelector:()=>null,querySelectorAll:()=>[{querySelector:s=>({value:s.includes('Name')?'Player A':s.includes('Region')?'Kedamin':'local'})},{querySelector:s=>({value:s.includes('Name')?'Player B':s.includes('Region')?'Kedamin':'local'})}],closest:()=>d};const d={open:false,html:'',querySelector:s=>s==='form'?form:null,
+    assert.equal(tag,'dialog');const form={dataset:{},querySelector:()=>null,querySelectorAll:()=>[{querySelector:s=>({value:s.includes('Name')?'Player A':s.includes('Region')?'Kedamin':s.includes('Number')?'10':s.includes('Position')?'kiper':'local'})},{querySelector:s=>({value:s.includes('Name')?'Player B':s.includes('Region')?'Kedamin':s.includes('Number')?'11':s.includes('Position')?'pivot':'local'})}],closest:()=>d};const d={open:false,html:'',querySelector:s=>s==='form'?form:null,
       set innerHTML(html){this.html=html;form.dataset.kind=html.match(/data-kind="([^"]+)"/)?.[1];form.dataset.mode=html.match(/data-mode="([^"]+)"/)?.[1];for(const key of ['id','registration','revision','guest'])form.dataset[key]=html.match(new RegExp('data-'+key+'="([^"]*)"'))?.[1];},
       get innerHTML(){return this.html;},showModal(){this.open=true;},close(){this.open=false;},remove(){if(dialog===this)dialog=null;},addEventListener(){}};
     return d;
@@ -33,20 +33,29 @@ test('direct registration link opens form without login; anonymous signup occurs
   globalThis.setInterval=()=>0;globalThis.setTimeout=()=>0;globalThis.clearTimeout=()=>{};
   globalThis.fetch=async(url,opt)=>{
    const path=new URL(url).pathname;calls.push(path);const json=x=>new Response(JSON.stringify(x),{status:200});
-   if(path==='/rest/v1/rpc/ksh_state')return json({...initial,role:verified?'participant':'public',userId:verified?'official-user':null,schemaVersion:'1.2',guest:verified,registrations:reg?[reg]:[]});
+   if(path==='/rest/v1/rpc/ksh_state')return json({...initial,role:verified?'participant':'public',userId:verified?'official-user':null,schemaVersion:'1.2',rosterVersion:'1.4',guest:verified,registrations:reg?[reg]:[]});
    if(path==='/auth/v1/signup'){assert.ok(!JSON.parse(opt.body).phone);verified=true;return json({access_token:'fake-jwt',refresh_token:'fake-r',expires_in:3600});}
-   if(path==='/rest/v1/rpc/ksh_action'){const {p_action,p_payload}=JSON.parse(opt.body);assert.equal(p_action,'guest_register');assert.equal(p_payload.contact,'+6281234567890');assert.match(p_payload.receiptToken,/^[0-9a-f]{64}$/);reg={...p_payload,owner:'official-user',eligibility:'pending',payment:'pending'};return json({ok:true});}
+   if(path==='/rest/v1/rpc/ksh_action'){const {p_action,p_payload}=JSON.parse(opt.body);assert.equal(p_action,'guest_register');assert.equal(p_payload.contact,'+6281234567890');assert.equal(p_payload.teamOrigin,'Kedamin');assert.deepEqual(p_payload.personnel,[{role:'coach',name:'CI Coach'},{role:'medical',name:'CI Medic'}]);assert.equal(p_payload.players[0].jerseyNumber,10);assert.match(p_payload.receiptToken,/^[0-9a-f]{64}$/);reg={...p_payload,owner:'official-user',eligibility:'pending',payment:'pending'};return json({ok:true});}
    throw Error('unexpected request '+path);
   };
   await import(pathToFileURL(join(dir,'src','app.js')).href);
   assert.match(root.innerHTML,/Turnamen Target/);
   assert.match(dialog.innerHTML,/Pendaftaran tim/);
-  assert.match(dialog.innerHTML,/Tidak perlu akun/);
+  assert.match(dialog.innerHTML,/Tidak perlu akun/);assert.match(dialog.innerHTML,/Personel pendamping/);assert.match(dialog.innerHTML,/No. punggung/);
   assert.ok(!calls.includes('/auth/v1/signup'));
   const submit=async fields=>{const f=dialog.querySelector('form');f.fields=fields;await handlers.submit({target:f,preventDefault(){}});};
-  await submit({team:'CI Team',manager:'CI Official',contact:'081234567890',paymentRef:'',consent:'on'});
+  await submit({team:'CI Team',teamOrigin:'Kedamin',manager:'CI Official',person_coach_0:'CI Coach',person_medical_0:'CI Medic',contact:'081234567890',paymentRef:'',consent:'on'});
   assert.match(dialog.innerHTML,/Pendaftaran berhasil/);assert.match(dialog.innerHTML,/Link pelacakan privat/);
   assert.match(root.innerHTML,/Pendaftaran peserta/);assert.match(root.innerHTML,/Turnamen Target/);
   assert.ok(calls.includes('/auth/v1/signup'));assert.ok(calls.includes('/rest/v1/rpc/ksh_action'));assert.ok(!calls.includes('/auth/v1/otp'));
+  const click=(cmd,id)=>handlers.click({target:{closest:()=>({dataset:{do:cmd,id}})}});
+  await click('reg-detail',reg.id);assert.match(dialog.innerHTML,/CI Coach/);assert.match(dialog.innerHTML,/CI Medic/);
+  await click('doc-team',reg.id);assert.match(root.innerHTML,/Daftar Susunan Tim \/ DSP/);assert.match(root.innerHTML,/CI Coach/);assert.match(root.innerHTML,/BELUM RESMI/);
+  await click('doc-ids',reg.id);assert.match(toast.textContent,/Tim belum resmi/);
+  // Mock approval/payment by admin on server, refresh, then owner can print cards.
+  reg.eligibility='approved';reg.payment='paid';await click('doc-back');await click('reload');
+  await click('doc-ids',reg.id);assert.match(root.innerHTML,/ID Card Peserta/);assert.match(root.innerHTML,/CI Medic/);assert.equal((root.innerHTML.match(/class="id-card"/g)||[]).length,5);
+  await click('doc-back');await click('public');assert.doesNotMatch(root.innerHTML,/CI Coach|CI Medic|Player A/);
+ 
  }finally{Object.assign(globalThis,restore);await rm(dir,{recursive:true,force:true});}
 });

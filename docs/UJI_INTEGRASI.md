@@ -1,3 +1,5 @@
+> **Arsip versi sebelumnya:** Untuk V1.4, ikuti [UPGRADE_V1.4.md](UPGRADE_V1.4.md). Jangan jalankan ulang migrasi lama pada database yang sudah terpasang.
+
 # Checklist wajib staging sebelum event nyata
 
 - [ ] Jalankan GitHub Actions; ketiga job frontend, database, browser lulus.
