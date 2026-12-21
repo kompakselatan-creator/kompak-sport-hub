@@ -77,3 +77,29 @@ const fileURL=(bucket,path)=>config.url+'/storage/v1/object/'+bucket+'/'+path.sp
 export async function uploadDocument(regId,kind,file){if(demo)throw Error('Unggah dokumen hanya tersedia pada database terhubung.');const normalized=normalizeDocument(file,kind);await ensure();const path=regId+'/'+kind+'/'+id()+'.'+normalized.extension;file=normalized.file;await parse(await fetchBounded(fileURL('ksh-documents',path),{method:'POST',headers:headers(true,{'Content-Type':file.type,'x-upsert':'false'}),body:file},30000));return path;}
 export async function downloadDocument(path){if(demo)throw Error('Dokumen hanya tersedia di mode cloud.');await ensure();const r=await fetch(config.url+'/storage/v1/object/authenticated/ksh-documents/'+path.split('/').map(encodeURIComponent).join('/'),{headers:headers()});if(!r.ok)throw Error('Dokumen tidak dapat diunduh.');const blob=await r.blob();const uri=URL.createObjectURL(blob),a=document.createElement('a');a.href=uri;a.download='KOMPAK-'+path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000);}
 export function reset(){localStorage.removeItem(STORE);return scopeState(local());}
+
+// V1.6: asset writes are scoped per registration/person and validated again when attached.
+export async function setTeamRevision(regId,until,note,revision){
+ if(demo)throw Error('Revisi khusus tersedia pada mode cloud.');
+ await ensure();await request('/rest/v1/rpc/ksh_team_revision',{p_id:regId,p_until:until||null,p_note:note,p_revision:revision});return state();
+}
+export async function uploadPersonAsset(regId,personKey,kind,file,revision){
+ if(demo||!validTeamId(regId)||!/^[a-f0-9]{32}$/.test(personKey)||!['photo','identity'].includes(kind))throw Error('Identitas personel tidak sah.');
+ let body,extension;
+ if(kind==='photo'){const {normalizePortrait}=await import('./player-identity.js');body=await normalizePortrait(file);extension='jpg';}
+ else{const n=normalizeDocument(file,'identity');body=n.file;extension=n.extension;}
+ await ensure();
+ const path=regId+'/'+personKey+'/'+kind+'/'+id()+'.'+extension;
+ await parse(await fetchBounded(fileURL('ksh-person-assets',path),{method:'POST',headers:headers(true,{'Content-Type':body.type,'x-upsert':'false'}),body},30000));
+ await request('/rest/v1/rpc/ksh_person_asset_attach',{p_id:regId,p_path:path,p_revision:revision});
+ return state();
+}
+export async function fetchPersonAsset(path){
+ if(demo||!/^[-a-f0-9]{36}\/[a-f0-9]{32}\/(photo|identity)\/[-a-f0-9]{36}\.(jpg|png|webp|pdf)$/.test(path))throw Error('Dokumen tidak tersedia.');
+ await ensure();const response=await fetchBounded(config.url+'/storage/v1/object/authenticated/ksh-person-assets/'+path.split('/').map(encodeURIComponent).join('/'),{headers:headers()},20000);
+ if(!response.ok)throw Error('Dokumen tidak dapat dibuka atau akses sudah berubah.');
+ return response.blob();
+}
+export async function downloadPersonAsset(path){
+ const blob=await fetchPersonAsset(path),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KOMPAK-'+path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}

@@ -17,6 +17,9 @@ select
   to_regclass('ksh.team_access_grants') is not null as team_access_grants_exists,
   to_regprocedure('public.ksh_team_claim(uuid,text)') is not null as team_claim_exists,
   coalesce(pg_get_functiondef(to_regprocedure('public.ksh_state()')) like '%teamAccessVersion%1.5%',false) as team_access_marker_exists,
+  to_regclass('ksh.person_assets') is not null as person_assets_exists,
+  to_regclass('ksh.team_revision_windows') is not null as team_revision_windows_exists,
+  coalesce(pg_get_functiondef(to_regprocedure('public.ksh_state()')) like '%identityVersion%1.6%',false) as identity_marker_exists,
   to_regclass('supabase_migrations.schema_migrations') is not null as history_table_exists,
   (select count(*) from information_schema.tables where table_schema='ksh' and table_type='BASE TABLE') as ksh_table_count;
 -- If history_table_exists is true, inspect separately:

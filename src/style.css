@@ -65,3 +65,18 @@
  .formbuttons button{flex:1;min-height:44px}
  .form-feedback{max-height:26vh;overflow:auto}
 }
+
+/* V1.6 roster and person identity */
+.lock-reason{display:block;color:var(--muted,#5e6f66);max-width:310px;line-height:1.35;margin:.3rem 0}
+.team-editor{margin-bottom:1rem}
+.person-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:.75rem}
+.person-card{display:flex;align-items:flex-start;gap:.8rem;padding:.8rem;border:1px solid #dce7de;border-radius:12px;background:#fff}
+.person-info{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:.4rem;overflow-wrap:anywhere}
+.portrait{display:inline-flex;width:78px;height:98px;object-fit:cover;border-radius:8px;background:#edf2ed;flex-shrink:0;align-items:center;justify-content:center;color:#687a70;font-size:11px;text-align:center}
+.person-assets{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}
+.asset-input{grid-column:span 2;min-width:0}
+.asset-input input{max-width:100%;font-size:.85rem}
+.id-body .portrait{width:64px;height:80px}
+.document-page td .portrait{width:38px;height:48px;border-radius:4px}
+@media(max-width:680px){.asset-input{grid-column:1/-1}.person-card{padding:.6rem}.portrait{width:64px;height:80px}}
+@media print{.portrait{object-fit:cover}.document-page .portrait-empty{font-size:7pt}}
