@@ -26,7 +26,7 @@ export function normalizeRoster(payload,event){
  const limits=personnelLimits(event), counts={coach:0,assistant:0,medical:0}, persons=[], seen=new Set();
  for(const item of payload.personnel||[]){
   const name=trim(item.name);if(!name)continue;
-  if(!Object.hasOwn(counts,item.role)||name.length>100)throw Error('Nama atau peran personel tidak sah.');
+  if(!Object.prototype.hasOwnProperty.call(counts,item.role)||name.length>100)throw Error('Nama atau peran personel tidak sah.');
   if(++counts[item.role]>limits[item.role])throw Error('Jumlah '+roleLabel(item.role)+' melebihi ketentuan event.');
   const k=item.role+'|'+name.toLowerCase();if(seen.has(k))throw Error('Nama personel ganda pada peran yang sama.');
   seen.add(k);persons.push({role:item.role,name});

@@ -1,4 +1,10 @@
-export const id=()=>crypto.randomUUID();
+// Secure UUID fallback for older iOS and embedded mobile browsers.
+export const id=()=>{
+ if(typeof crypto.randomUUID==='function')return crypto.randomUUID();
+ const b=crypto.getRandomValues(new Uint8Array(16));b[6]=(b[6]&15)|64;b[8]=(b[8]&63)|128;
+ const h=Array.from(b,x=>x.toString(16).padStart(2,'0')).join('');
+ return h.slice(0,8)+'-'+h.slice(8,12)+'-'+h.slice(12,16)+'-'+h.slice(16,20)+'-'+h.slice(20);
+};
 export const blank=()=>({role:'admin',userId:'demo',events:[],registrations:[],matches:[],finance:[],staff:[],audit:[],teams:[],athletes:[],documents:[],publications:[],reports:[]});
 export const isOfficial=r=>r.eligibility==='approved'&&r.payment==='paid';
 export function eligibility(r,e){const rows=r.players||[];if(rows.length<e.minPlayers||rows.length>e.maxPlayers)throw Error('Jumlah pemain di luar ketentuan.');if(rows.some(p=>!p.name.trim()||!p.region.trim()||!['local','outside'].includes(p.type)))throw Error('Nama, domisili, dan status pemain wajib diisi.');if(rows.filter(p=>p.type==='outside').length>e.maxOutside)throw Error('Batas pemain luar daerah terlampaui.');if(new Set(rows.map(p=>p.name.trim().toLowerCase())).size!==rows.length)throw Error('Nama pemain ganda dalam satu tim.');return true;}

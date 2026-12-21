@@ -1,3 +1,4 @@
+import {normalizeDocument} from './proof-file.js';
 import config from './config.js';import {blank,reduce,id} from './engine.js';
 import {scopeState,isFutsal} from './edition.js';
 import {normalizeRoster,readLimits} from './personnel.js';
@@ -7,8 +8,13 @@ function local(){try{const val=localStorage.getItem(STORE);if(val)return JSON.pa
 function session(d){token=d.access_token||null;refreshToken=d.refresh_token||null;expires=Date.now()+(Number(d.expires_in)||3600)*1000;try{if(token)sessionStorage.setItem(SESSION,JSON.stringify({access_token:token,refresh_token:refreshToken,expires}));else sessionStorage.removeItem(SESSION);}catch{}}
 if(!demo){try{const h=new URLSearchParams(location.hash.slice(1));if(h.get('access_token')&&h.get('refresh_token')){recovery=h.get('type')==='recovery';session(Object.fromEntries(h));history.replaceState(null,'',location.pathname+location.search);}else{const d=JSON.parse(sessionStorage.getItem(SESSION)||'null');if(d){token=d.access_token;refreshToken=d.refresh_token;expires=d.expires;}}}catch{}}
 function headers(auth=true,extra={}){const h={'apikey':config.key,...extra};if(auth&&token)h.Authorization='Bearer '+token;return h;}
-async function parse(r){const data=await r.json().catch(()=>null);if(!r.ok){const err=Error(data?.message||data?.msg||data?.error_description||data?.error||'Server error '+r.status);err.status=r.status;throw err;}return data;}
-async function request(path,body,auth=true,method='POST'){return parse(await fetch(config.url+path,{method,headers:headers(auth,{'Content-Type':'application/json'}),body:JSON.stringify(body)}));}
+async function parse(r){const data=await r.json().catch(()=>null);if(!r.ok){const err=Error(data?.message||data?.msg||data?.error_description||data?.error||'Server error '+r.status);err.status=r.status;err.code=data?.error_code||data?.code||'';throw err;}return data;}
+// Prevent requests from hanging indefinitely on unstable mobile connections.
+async function fetchBounded(url,opts,ms=20000){
+ const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),ms);
+ try{return await fetch(url,{...opts,signal:ctrl.signal});}catch(cause){const err=Error('Koneksi terputus atau waktu koneksi habis.');err.code='KSH_NETWORK';throw err;}finally{clearTimeout(timer);}
+}
+async function request(path,body,auth=true,method='POST'){return parse(await fetchBounded(config.url+path,{method,headers:headers(auth,{'Content-Type':'application/json'}),body:JSON.stringify(body)}));}
 async function ensure(){if(token&&Date.now()>expires-60000&&refreshToken){if(!refreshPromise)refreshPromise=request('/auth/v1/token?grant_type=refresh_token',{refresh_token:refreshToken},false).then(session).catch(e=>{if([400,401,403].includes(e.status))session({});throw e;}).finally(()=>{refreshPromise=null;});await refreshPromise;}}
 export async function login(email,password,captchaToken=''){const d=await request('/auth/v1/token?grant_type=password',{email,password,...captchaPayload(captchaToken)},false);session(d);const next=await state();if(next.role==='public'){session({});throw Error('Akun tidak aktif atau sesi login tidak tersedia.');}return next;}
 export async function signup(email,password,captchaToken=''){const redirect=encodeURIComponent(location.origin+'/');const d=await request('/auth/v1/signup?redirect_to='+redirect,{email,password,...captchaPayload(captchaToken)},false);if(d?.access_token)session(d);return !!token;}
@@ -47,8 +53,7 @@ export async function action(name,p,role){if(name==='event_save'&&!isFutsal(p))t
  if(name==='event_save'){const old=s.events.find(e=>e.id===p.id);const limits=p.personnelLimits||readLimits({},old);if(old&&s.registrations.some(r=>r.eventId===p.id)&&JSON.stringify(readLimits({},old))!==JSON.stringify(limits))throw Error('Batas personel terkunci setelah pendaftaran.');p={...p,personnelLimits:limits};}
  if(['register','registration_update'].includes(name)){const e=s.events.find(e=>e.id===p.eventId);if(e?.sport==='futsal')p={...p,...normalizeRoster(p,e)};}
  s=reduce(s,name,p);s.role='admin';localStorage.setItem(STORE,JSON.stringify(s));return scopeState(s);}await ensure();await request('/rest/v1/rpc/ksh_action',{p_action:name,p_payload:p});return state();}
-const fileTypes={'application/pdf':'pdf','image/jpeg':'jpg','image/png':'png','image/webp':'webp'};
 const fileURL=(bucket,path)=>config.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/');
-export async function uploadDocument(regId,kind,file){if(demo)throw Error('Unggah dokumen hanya tersedia pada database terhubung.');if(!file||!fileTypes[file.type]||file.size<=0||file.size>5*1024*1024)throw Error('Pilih PDF/JPG/PNG/WebP maksimal 5 MB.');await ensure();const path=regId+'/'+kind+'/'+id()+'.'+fileTypes[file.type];await parse(await fetch(fileURL('ksh-documents',path),{method:'POST',headers:headers(true,{'Content-Type':file.type,'x-upsert':'false'}),body:file}));return path;}
+export async function uploadDocument(regId,kind,file){if(demo)throw Error('Unggah dokumen hanya tersedia pada database terhubung.');const normalized=normalizeDocument(file,kind);await ensure();const path=regId+'/'+kind+'/'+id()+'.'+normalized.extension;file=normalized.file;await parse(await fetchBounded(fileURL('ksh-documents',path),{method:'POST',headers:headers(true,{'Content-Type':file.type,'x-upsert':'false'}),body:file},30000));return path;}
 export async function downloadDocument(path){if(demo)throw Error('Dokumen hanya tersedia di mode cloud.');await ensure();const r=await fetch(config.url+'/storage/v1/object/authenticated/ksh-documents/'+path.split('/').map(encodeURIComponent).join('/'),{headers:headers()});if(!r.ok)throw Error('Dokumen tidak dapat diunduh.');const blob=await r.blob();const uri=URL.createObjectURL(blob),a=document.createElement('a');a.href=uri;a.download='KOMPAK-'+path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000);}
 export function reset(){localStorage.removeItem(STORE);return scopeState(local());}

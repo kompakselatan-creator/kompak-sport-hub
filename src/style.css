@@ -49,3 +49,19 @@
  .id-body{padding:3mm}.id-body h2{margin:0;font-size:12pt}.id-top,.id-bottom{padding:2.5mm}.id-top small,.id-bottom small{font-size:8pt}
  .sign-grid{break-inside:avoid}
 }
+
+/* V1.4.3: errors belong inside the open dialog's top layer, not behind it. */
+.formactions{position:sticky;bottom:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;background:#fff;border-top:1px solid var(--line);padding:10px 0 max(6px,env(safe-area-inset-bottom));z-index:3}
+.formbuttons{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+.form-feedback{background:#ebf5ed;color:#103b32;border-radius:8px;padding:10px 12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+.form-feedback.error{background:#fff0ee;color:#8f2421;border:1px solid #d8a7a3}
+.form-feedback[hidden]{display:none}
+.proof-warning{display:block;color:#87531b;font-weight:600}
+@media(max-width:700px){
+ dialog{width:calc(100% - 16px);max-height:94vh;max-height:94dvh}
+ dialog form{padding:12px 14px}
+ dialog header{padding:12px 14px}
+ dialog input,dialog select,dialog textarea{font-size:16px;min-width:0}
+ .formbuttons button{flex:1;min-height:44px}
+ .form-feedback{max-height:26vh;overflow:auto}
+}

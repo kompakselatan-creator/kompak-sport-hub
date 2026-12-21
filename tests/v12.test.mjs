@@ -50,14 +50,16 @@ test('deadlines are WIB regardless of browser zone, receipt is high entropy and 
 test('guest REST session never sends phone, email, password, OTP; tracking does not require authentication',async()=>{
  const dir=await mkdtemp(join(tmpdir(),'ksh-test-'));let restore={fetch:globalThis.fetch,location:globalThis.location,sessionStorage:globalThis.sessionStorage};
  try{
-  for(const f of ['api.js','engine.js','edition.js','personnel.js'])await cp(new URL('../src/'+f,import.meta.url),join(dir,f));
+  for(const f of ['api.js','engine.js','edition.js','personnel.js','proof-file.js'])await cp(new URL('../src/'+f,import.meta.url),join(dir,f));
   await writeFile(join(dir,'package.json'),'{"type":"module"}');
   await writeFile(join(dir,'config.js'),"export default {mode:'cloud',url:'https://fictional.supabase.co',key:'sb_publishable_FAKE'}");
   globalThis.location={hash:'',origin:'https://kompak.example',pathname:'/',search:''};
   const store=new Map();globalThis.sessionStorage={getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
   const calls=[];const json=x=>new Response(JSON.stringify(x),{status:200});
   globalThis.fetch=async (url,opt)=>{
-   const path=new URL(url).pathname,body=JSON.parse(opt.body),auth=opt.headers.Authorization;calls.push({path,body,auth});
+   const path=new URL(url).pathname,auth=opt.headers.Authorization;
+   if(path.startsWith('/storage/v1/object/ksh-documents/')){calls.push({path,auth,type:opt.headers['Content-Type'],body:opt.body});return json({Key:path});}
+   const body=JSON.parse(opt.body);calls.push({path,body,auth});
    if(path==='/auth/v1/signup')return json({access_token:'fakejwt',refresh_token:'faker',expires_in:3600});
    if(path==='/rest/v1/rpc/ksh_state')return json({role:auth?'participant':'public',userId:auth?'guest-id':null,guest:!!auth,schemaVersion:'1.2'});
    if(path==='/rest/v1/rpc/ksh_guest_status')return json({team:'CI team',payment:'pending'});
@@ -68,5 +70,10 @@ test('guest REST session never sends phone, email, password, OTP; tracking does 
   const signup=calls.find(c=>c.path==='/auth/v1/signup');assert.deepEqual(signup.body,{data:{source:'kompak_public_registration'},gotrue_meta_security:{captcha_token:'captcha-test'}});
   await api.ensureGuest();assert.equal(calls.filter(c=>c.path==='/auth/v1/signup').length,1);
   assert.equal((await api.trackRegistration('test','a'.repeat(64))).team,'CI team');assert.equal(calls.at(-1).auth,undefined);
+  const photo=new File(['photo bytes'],'IMG_1234.HEIC',{type:'application/octet-stream'});
+  const stored=await api.uploadDocument('registration-id','payment',photo);
+  assert.match(stored,/^registration-id\/payment\/.+\.heic$/);
+  assert.equal(calls.at(-1).type,'image/heic');assert.equal(calls.at(-1).body.size,photo.size);assert.equal(calls.at(-1).auth,'Bearer fakejwt');
+  await assert.rejects(()=>api.uploadDocument('registration-id','identity',photo));
  }finally{Object.assign(globalThis,restore);await rm(dir,{recursive:true,force:true});}
 });
