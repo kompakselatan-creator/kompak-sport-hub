@@ -53,7 +53,7 @@ export function teamCounts(r){
 export function canReadRoster(r,{role,userId,events,staff}){
  if(!r||!Array.isArray(r.players)||!events?.some(e=>e.id===r.eventId))return false;
  if(role==='admin')return true;
- if(userId&&r.owner===userId)return true;
+ if(userId&&(r.owner===userId||r.canManage===true))return true;
  return !!(userId&&staff?.some(x=>x.userId===userId&&x.eventId===r.eventId&&x.role==='panitia'));
 }
 export function rosterCSVRows(registrations){

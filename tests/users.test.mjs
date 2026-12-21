@@ -97,7 +97,7 @@ test('public deployment marker identifies hotfix without disclosing bindings',as
  assert.equal(r.status,200);
  assert.equal(r.headers.get('Cache-Control'),'no-store');
  const raw=await r.text();
- assert.deepEqual(JSON.parse(raw),{service:'KOMPAK Manajemen Pengguna',version:'1.4.4',edition:'futsal'});
+ assert.deepEqual(JSON.parse(raw),{service:'KOMPAK Manajemen Pengguna',version:'1.5.0',edition:'futsal'});
  assert.doesNotMatch(raw,/DO_NOT_DISCLOSE|PRIVATE_MARKER|SUPABASE/);
 });
 

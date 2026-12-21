@@ -1,3 +1,4 @@
+import {validTeamId,validTeamKey} from './team-access.js';
 import {normalizeDocument} from './proof-file.js';
 import config from './config.js';import {blank,reduce,id} from './engine.js';
 import {scopeState,isFutsal} from './edition.js';
@@ -34,6 +35,25 @@ export async function ensureGuest(captchaToken=''){
 export async function trackRegistration(registrationId,receiptToken){
  if(demo)throw Error('Pelacakan privat tersedia di mode cloud.');
  return request('/rest/v1/rpc/ksh_guest_status',{p_id:registrationId,p_token:receiptToken},false);
+}
+// Manage links are scoped to one registration by Supabase; no service role key in browser.
+export async function claimTeamAccess(registrationId,key,captcha=''){
+ if(demo)throw Error('Tautan pengelolaan tersedia hanya di mode cloud.');
+ if(!validTeamId(registrationId)||!validTeamKey(key))throw Error('Tautan pengelolaan tidak sah.');
+ const session=await ensureGuest(captcha);
+ if(session.teamAccessVersion!=='1.5')throw Error('Database belum mendukung Team Self-Service V1.5. Hubungi Admin Utama.');
+ await request('/rest/v1/rpc/ksh_team_claim',{p_id:registrationId,p_token:key});
+ const next=await state();
+ if(!next.registrations.some(r=>r.id===registrationId&&r.canManage===true))throw Error('Akses tim belum tersedia. Buka kembali tautan.');
+ return next;
+}
+export async function issueTeamLink(registrationId,key,note=''){
+ if(demo||!validTeamId(registrationId)||!validTeamKey(key))throw Error('Tautan pengelolaan tidak sah.');
+ await ensure();return request('/rest/v1/rpc/ksh_team_link',{p_id:registrationId,p_mode:'issue',p_token:key,p_note:note||null});
+}
+export async function revokeTeamLink(registrationId,note){
+ if(demo||!validTeamId(registrationId))throw Error('Tim tidak sah.');
+ await ensure();return request('/rest/v1/rpc/ksh_team_link',{p_id:registrationId,p_mode:'revoke',p_token:null,p_note:note});
 }
 export async function createStaff(payload){
  if(demo)throw Error('Pembuatan akun nyata hanya tersedia dalam mode cloud.');

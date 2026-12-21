@@ -13,6 +13,10 @@ select
   to_regprocedure('public.ksh_state()') is not null as state_exists,
   to_regprocedure('ksh.v14_roster(jsonb,jsonb)') is not null as roster_v14_exists,
   coalesce(pg_get_functiondef(to_regprocedure('public.ksh_state()')) like '%rosterVersion%1.4%',false) as roster_marker_exists,
+  to_regclass('ksh.team_access_keys') is not null as team_access_keys_exists,
+  to_regclass('ksh.team_access_grants') is not null as team_access_grants_exists,
+  to_regprocedure('public.ksh_team_claim(uuid,text)') is not null as team_claim_exists,
+  coalesce(pg_get_functiondef(to_regprocedure('public.ksh_state()')) like '%teamAccessVersion%1.5%',false) as team_access_marker_exists,
   to_regclass('supabase_migrations.schema_migrations') is not null as history_table_exists,
   (select count(*) from information_schema.tables where table_schema='ksh' and table_type='BASE TABLE') as ksh_table_count;
 -- If history_table_exists is true, inspect separately:
