@@ -1,4 +1,4 @@
-// KOMPAK Sport Hub V1.6.0 Futsal — hotfix manajemen pengguna.
+// KOMPAK Sport Hub V1.7.0 Futsal — hotfix manajemen pengguna.
 import buildConfig from '../_shared/public-config.js';
 // Service/secret key is server-only. Only verified Admin Utama can create staff.
 const reply = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -131,7 +131,7 @@ export async function onRequestPost({request,env={}}) {
       try{await check.body?.cancel();}catch{}
       if(check.status===401||check.status===403)return reply({message:'Supabase menolak secret/service_role key. Pastikan berasal dari project yang sama.'},503);
       if(!check.ok)return reply({message:'Pemeriksaan Auth Admin gagal (HTTP '+check.status+'). Coba lagi.'},502);
-      return reply({ok:true,version:'1.6.0',rosterVersion:state.rosterVersion||null,message:'Server manajemen pengguna siap. Akses Admin Utama dan secret Supabase diterima.'});
+      return reply({ok:true,version:'1.7.0',rosterVersion:state.rosterVersion||null,message:'Server manajemen pengguna siap. Akses Admin Utama dan secret Supabase diterima.'});
     }
     const linking=body?.action==='link_existing';
     if(body?.action && !['create','link_existing'].includes(body.action))return reply({message:'Aksi akun tidak dikenal.'},400);
@@ -201,5 +201,5 @@ export async function onRequestPost({request,env={}}) {
 }
 // Public deployment marker only: deliberately no binding or credential information.
 export function onRequestGet(){
-  return reply({service:'KOMPAK Manajemen Pengguna',version:'1.6.0',edition:'futsal'});
+  return reply({service:'KOMPAK Manajemen Pengguna',version:'1.7.0',edition:'futsal'});
 }

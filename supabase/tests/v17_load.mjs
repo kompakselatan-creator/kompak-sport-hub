@@ -1,0 +1,31 @@
+// Disposable test only. 80 simultaneous arrivals in four waves of 20; quota 64.
+// The test creates fake users in local mock auth and must NEVER run against production.
+import {spawn} from 'node:child_process';
+import assert from 'node:assert/strict';
+if(process.env.KSH_DISPOSABLE_LOAD_TEST!=='1'||!['localhost','127.0.0.1'].includes(process.env.PGHOST)||process.env.PGDATABASE!=='ksh_test')throw Error('Refusing non-disposable database');
+const sql=s=>new Promise((resolve,reject)=>{const p=spawn('psql',['-X','-v','ON_ERROR_STOP=1','-Atc',s]);let out='',err='';p.stdout.on('data',b=>out+=b);p.stderr.on('data',b=>err+=b);p.on('error',reject);p.on('close',code=>resolve({code,out,err}));});
+const ok=async s=>{const r=await sql(s);assert.equal(r.code,0,r.err);return r.out.trim();};
+const literal=x=>"'"+JSON.stringify(x).replaceAll("'","''")+"'::jsonb";
+const admin='10000000-0000-4000-8000-000000000001',eventId='28000000-0000-4000-8000-000000000001';
+const user=n=>'18000000-0000-4000-8000-'+String(n).padStart(12,'0'),rid=n=>'38000000-0000-4000-8000-'+String(n).padStart(12,'0');
+const as=(uid,s)=>"set role authenticated; select set_config('request.jwt.claim.sub','"+uid+"',false); "+s;
+const action=(uid,name,p)=>sql(as(uid,"select public.ksh_action('"+name+"',"+literal(p)+");"));
+const payload=n=>({id:rid(n),eventId,team:'CI LOAD '+n,teamOrigin:'Kedamin',manager:'CI official '+n,contact:'+62800000'+String(n).padStart(5,'0'),receiptToken:n.toString(16).padStart(64,'0'),registrationFormat:'1.4',personnel:[{role:'coach',name:'Coach '+n}],consent:true,players:Array.from({length:10},(_,i)=>({name:'CI player '+n+'-'+i,region:'Kedamin',type:'local',jerseyNumber:i+1}))});
+await ok("select case when count(*)=0 then 1 else 1/(count(*)-count(*)) end from ksh.events where id='"+eventId+"';");
+await ok('insert into auth.users(id,email,is_anonymous) values '+Array.from({length:80},(_,i)=>"('"+user(i+1)+"',null,true)").join(',')+';');
+const created=await action(admin,'event_save',{id:eventId,name:'CI Load V17',sport:'futsal',category:'Putra',status:'open',region:'Kedamin',fee:0,quota:64,minPlayers:5,maxPlayers:14,maxOutside:3,bestOf:3,third:false,registrationDeadline:new Date(Date.now()+86400000).toISOString(),revisionDeadline:new Date(Date.now()+172800000).toISOString(),personnelLimits:{coach:1,assistant:1,medical:1}});
+assert.equal(created.code,0,created.err);
+const results=[],start=Date.now();
+for(let wave=0;wave<4;wave++)results.push(...await Promise.all(Array.from({length:20},(_,i)=>{const n=wave*20+i+1;return action(user(n),'guest_register',payload(n)).then(r=>({...r,n}));})));
+assert.equal(results.filter(r=>r.code===0).length,64,JSON.stringify(results.filter(r=>r.code!==0)));
+assert.equal(results.filter(r=>r.code!==0&&r.err.includes('Kuota penuh')).length,16);
+assert.equal(await ok("select count(*) from ksh.registrations where event_id='"+eventId+"';"),'64');
+const winner=results.find(r=>r.code===0).n;
+const replay=await Promise.all([action(user(winner),'guest_register',payload(winner)),action(user(winner),'guest_register',payload(winner))]);
+assert.ok(replay.every(r=>r.code===0&&r.out.includes('repeated')),JSON.stringify(replay));
+const update={...payload(winner),expectedRevision:1,consent:true};
+const conflict=await Promise.all([action(user(winner),'registration_update',{...update,team:'CI edit first'}),action(user(winner),'registration_update',{...update,team:'CI edit second'})]);
+assert.equal(conflict.filter(r=>r.code===0).length,1,JSON.stringify(conflict));
+assert.ok(conflict.find(r=>r.code!==0).err.includes('perangkat lain'),JSON.stringify(conflict));
+assert.equal(await ok("select data->>'revision' from ksh.registrations where id='"+rid(winner)+"';"),'2');
+console.log('PASS: 80 arrivals, 64 accepted, 16 quota rejections, identical receipt replay and stale edit protection. Duration '+(Date.now()-start)+' ms (local CI database only).');

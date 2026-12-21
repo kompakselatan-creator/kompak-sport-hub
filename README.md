@@ -1,25 +1,24 @@
-# KOMPAK Sport Hub V1.6.0 — Digital Player Identity · Futsal
+# KOMPAK Sport Hub V1.7.0 — Event Lifecycle & High Traffic Reliability · Futsal
 
 Komunitas Pemuda Kedamin: pendaftaran publik tanpa akun, pengelolaan tim melalui tautan privat, roster pemain/personel, foto, dokumen, DSP, kartu peserta, sistem gugur, jadwal, skor, keuangan dan PWA.
 
-**Upgrade V1.5 → V1.6: satu SQL tambahan, tidak perlu daftar ulang.** Lihat [Panduan upgrade V1.6](docs/UPGRADE_V1.6.md).
+**Upgrade V1.6 → V1.7 hanya membutuhkan satu SQL tambahan.** Tidak perlu membuat proyek Supabase/GitHub/Cloudflare baru atau mendaftar ulang. Lihat [Panduan upgrade V1.7](docs/UPGRADE_V1.7.md).
 
 ## Mulai cepat
-1. Backup database dan repository; uji pada staging terpisah. Jika memakai SQL Editor manual, nonaktifkan automatic migration dari integrasi GitHub Supabase (bukan Cloudflare). `supabase/config.toml` tetap menonaktifkan migrasi otomatis.
-2. Jalankan `supabase/check_existing_database.sql`. Jika V1.5 sudah aktif, jalankan HANYA `supabase/migrations/202612210007_v16_player_identity.sql`. Jangan mengulang migrasi 0001–0006. Bila versi database lebih lama, ikuti urutan panduan upgrade masing-masing.
-3. Setelah SQL berhasil, ekstrak seluruh ZIP ke root repository (termasuk folder functions, src, supabase). Commit/push branch pengujian dahulu.
-4. Cloudflare Pages: build command `npm run build`, output `dist`, root kosong/default. Variabel Production SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY (Text), SUPABASE_SERVICE_ROLE_KEY (Secret) tetap. Jangan menyimpan secret di GitHub.
-5. Verifikasi /api/users version 1.6.0, periksa layar Admin Utama dan Official. Uji event fiktif sebelum main/produksi.
+1. Backup database dan repository; gunakan staging terpisah. Bila menjalankan SQL manual, pastikan migrasi otomatis integrasi GitHub–Supabase tidak mengulang migrasi awal yang sudah diterapkan. Cloudflare Pages tetap menggunakan GitHub.
+2. Jalankan `supabase/check_existing_database.sql`. Pastikan penanda V1.6 tersedia. Jalankan **hanya** `supabase/migrations/202612210008_v17_event_lifecycle.sql`. Jangan mengulang 0001–0007. Jika dari versi lama, ikuti panduan masing-masing.
+3. Ekstrak semua isi ZIP ke root repository (termasuk folder tersembunyi .github, functions, src, supabase). Commit/push branch uji terlebih dahulu.
+4. Cloudflare Pages: build command `npm run build`, output `dist`, root kosong/default. Variabel Production SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY (Text), SUPABASE_SERVICE_ROLE_KEY (Secret) tetap; jangan menaruh secret di GitHub. Jika staging memakai Preview, gunakan kredensial database staging.
+5. Verifikasi /api/users version 1.7.0, status V1.7.0 pada panel, dan hasil diagnostik SQL. Uji dengan data fiktif sebelum push main.
 
-## Fitur baru
-- **Tim & atlet:** edit langsung per pemain, pengelolaan foto dan dokumen dari daftar event.
-- **Revisi:** batas pendaftaran dan batas revisi terpisah, alasan penguncian, pengecualian khusus tim oleh Admin Utama, audit. Drawing memerlukan penutupan jadwal revisi.
-- **Identitas:** unggah foto opsional dan dokumen per pemain/official/pelatih/asisten/medis; foto dikompresi JPEG di browser. ID Card memanfaatkan foto; DSP dapat dicetak dengan atau tanpa foto. Data lama tidak wajib foto.
-- **Privasi:** Storage bucket privat baru, akses berdasarkan kepemilikan/grant tim atau peran panitia yang ditugaskan. Tautan status tidak mengakses roster. Foto dan dokumen tidak disalin otomatis antar-event; roster dapat digunakan sebagai template.
-- **Konsistensi:** revision compare-and-set untuk perubahan roster, pemberian revisi khusus, dan lampiran. Batas waktu dicek server.
-- Fitur V1.5 dan versi sebelumnya tetap: akun petugas dibuat melalui aplikasi, pembayaran dan LPJ Admin Utama, PWA, pengumuman, drawing, jadwal, skor dan arsip.
+## Fitur V1.7
+- **Siklus event**: tunda dengan atau tanpa jadwal baru, hentikan atau tetap buka pendaftaran, aktifkan kembali dengan tanggal baru, batalkan secara final, arsipkan atau keluarkan arsip, hapus permanen draf kosong saja. Admin Utama, alasan serta audit wajib. Data tim dan hasil tetap ada.
+- **Portal dan official**: pemberitahuan status event, jadwal baru, pembatasan pendaftaran/drawing/roster sesuai status, jumlah refund pada detail tim dan link pelacakan.
+- **Pengembalian biaya**: catat transfer aktual penuh/sebagian, cegah jumlah melebihi biaya diterima, referensi unik per tim, koreksi catatan tanpa menghapus histori. Saldo keuangan dan LPJ mengurangi refund otomatis. Bukan sistem transfer otomatis.
+- **Ketahanan data**: lock transaksi per event dan compare-and-set revision yang diwarisi V1.6, pemeriksaan status oleh database dalam lock, retry lampiran/refund dengan ID/path yang sama, indeks tambahan. Polling portal menggunakan digest, interval acak dan backoff. Statistik koneksi lokal dan audit admin.
+- **Fitur V1.6 dan semua versi terdahulu tetap tersedia**: akun petugas dari aplikasi, pendaftaran tanpa OTP, tautan tim privat, pendamping dan dokumen per pemain, PWA, drawing/skor, panduan aplikasi.
 
-## Pengembangan dan tes
-Node >=20: `npm ci`, `npm test`, `npm run dev` (demo), `npm run build:demo`. Build cloud membutuhkan project URL dan publishable key. Mode demo tidak mendukung unggah privat atau pengecualian revisi khusus.
+## Pengembangan
+Node >=20: `npm ci`, `npm test`, `npm run dev` (demo), `npm run build:demo`. Build cloud memerlukan Project URL dan publishable key. Demo hanya simulasi lokal; bukan pengujian concurrency multi-perangkat.
 
-50 tes Node lulus termasuk simulasi UI/cloud, kebijakan tanggal/revisi, slot personel, kompresi foto dan struktur SQL. Build demo/cloud diperiksa dengan konfigurasi fiktif. Uji PostgreSQL/Supabase sebenarnya dan Chromium E2E lengkap belum dapat dijalankan pada lingkungan pembuatan; tes tersedia dalam CI. Uji staging dan HP fisik diperlukan. Panduan versi lama merupakan arsip teknis.
+56 tes Node lulus pada lingkungan pengembangan. Build demo dan cloud format fiktif diperiksa. Skrip PostgreSQL lifecycle dan uji beban 80 pendaftaran (kuota 64) tersedia dalam CI; belum dijalankan pada PostgreSQL/Supabase sebenarnya di lingkungan pembuatan ini. Uji staging, HP fisik, koneksi lambat, batas layanan Supabase dan browser aktual sebelum pembukaan resmi. **Tidak ada jaminan kapasitas tanpa hasil uji infrastruktur tersebut.**

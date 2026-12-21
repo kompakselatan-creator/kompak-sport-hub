@@ -80,3 +80,7 @@
 .document-page td .portrait{width:38px;height:48px;border-radius:4px}
 @media(max-width:680px){.asset-input{grid-column:1/-1}.person-card{padding:.6rem}.portrait{width:64px;height:80px}}
 @media print{.portrait{object-fit:cover}.document-page .portrait-empty{font-size:7pt}}
+
+/* V1.7 lifecycle notices remain legible on desktop and mobile. */
+.lifecycle-notice { margin: 12px 0; }
+.lifecycle-notice p { margin: 6px 0 0; overflow-wrap:anywhere; }

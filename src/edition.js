@@ -1,5 +1,5 @@
 // Current product edition. The shared engine and database remain extensible.
-export const EDITION = Object.freeze({version:'1.6.0',sport:'futsal',label:'Futsal',maxOutside:3});
+export const EDITION = Object.freeze({version:'1.7.0',sport:'futsal',label:'Futsal',maxOutside:3});
 const list = x => Array.isArray(x) ? x : [];
 export const isFutsal = e => e?.sport === EDITION.sport;
 export function scopeState(source) {
@@ -11,7 +11,7 @@ export function scopeState(source) {
  const teamIds = new Set(registrations.map(r=>r.teamId).filter(Boolean));
  const athleteIds = new Set(registrations.flatMap(r=>list(r.players).map(p=>p.athleteId)).filter(Boolean));
  const scoped={...source,events,registrations};
- for(const name of ['matches','finance','staff','publications','reports'])
+ for(const name of ['matches','finance','staff','publications','reports','refunds'])
   scoped[name]=list(source[name]).filter(x=>eventIds.has(x.eventId));
  scoped.audit=list(source.audit).filter(a=>!a.eventId||eventIds.has(a.eventId));
  scoped.documents=list(source.documents).filter(d=>regIds.has(d.registrationId));
