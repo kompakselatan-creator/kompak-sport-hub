@@ -25,6 +25,19 @@ try{
   const row=page.locator('tr').filter({hasText:'CI Team '+n});await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Setujui pemain'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
   await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Tandai lunas'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});await row.getByRole('button',{name:'Detail'}).click();await page.getByRole('button',{name:'Daftar susunan tim / DSP'}).click();assert.match(await page.locator('.document-page').innerText(),/CI Coach/);await page.getByRole('button',{name:'ID Card',exact:true}).click();assert.equal(await page.locator('.id-card').count(),8);await page.getByRole('button',{name:'← Kembali'}).click();
  }
+ await page.locator('.nav').getByRole('button',{name:'Cetak & Dokumen',exact:false}).click();
+ await page.locator('#print-scope').selectOption('all');await page.getByRole('button',{name:'Pratinjau nametag'}).click();
+ assert.equal(await page.locator('.card-sheet .id-card').count(),16);
+ assert.equal(await page.locator('.card-sheet').count(),2);
+ let bounds=await page.locator('.card-sheet .id-card').first().boundingBox();assert.ok(Math.abs(bounds.width-90*96/25.4)<1);assert.ok(Math.abs(bounds.height-60*96/25.4)<1);
+ await page.getByRole('button',{name:'← Cetak & Dokumen'}).click();await page.locator('#print-scope').selectOption('person');await page.locator('#print-format').selectOption('portrait');await page.getByRole('button',{name:'Pratinjau nametag'}).click();
+ assert.equal(await page.locator('.card-sheet .id-card').count(),1);
+ bounds=await page.locator('.card-sheet .id-card').first().boundingBox();assert.ok(Math.abs(bounds.height-120*96/25.4)<1);
+ await page.emulateMedia({media:'print'});assert.equal(await page.locator('.card-preview .document-toolbar').isVisible(),false);
+ const generated=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.ok(generated.length>1000);await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:'← Cetak & Dokumen'}).click();await page.locator('.nav').getByRole('button',{name:'Panduan aplikasi',exact:false}).click();
+ await page.getByRole('searchbox').fill('nametag');await page.getByRole('button',{name:'Cari',exact:true}).click();assert.ok(await page.getByText('Nametag / ID Card',{exact:true}).count()>0);
+ await page.getByRole('button',{name:'Hapus pencarian'}).click();
  await page.getByRole('button',{name:'Event futsal',exact:true}).click();await page.getByRole('button',{name:'Pendaftaran tutup',exact:true}).click();
  await page.getByRole('button',{name:'Drawing & bagan',exact:true}).click();await page.getByRole('button',{name:'Mulai drawing'}).click();await page.getByRole('button',{name:'Kunci drawing'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Skor',exact:true}).click();assert.equal(await page.locator('textarea[name=sets]').count(),0);await page.locator('input[name=scoreA]').fill('3');await page.locator('input[name=scoreB]').fill('1');await page.locator('select[name=final]').selectOption('true');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
