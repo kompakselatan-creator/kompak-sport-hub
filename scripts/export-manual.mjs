@@ -17,5 +17,5 @@ lines.push('## 5. Pemeliharaan dan keberlanjutan');
 for(const m of MAINTENANCE)lines.push('### '+m.id+' · '+m.title,'**Peran:** '+roles(m.roles),list(m.steps),'**Catatan/bukti:** '+m.record);
 lines.push('### Format register','Simpan pada arsip terbatas, bukan di panduan publik.');
 for(const r of REGISTERS)lines.push('#### '+r.title,['| '+r.fields.join(' | ')+' |','| '+r.fields.map(()=> '---').join(' | ')+' |','| '+r.fields.map(()=> ' ').join(' | ')+' |'].join('\n'));
-await writeFile('docs/PEDOMAN_OPERASIONAL_V2.0.2.md',lines.join('\n\n')+'\n');
+await writeFile('docs/PEDOMAN_OPERASIONAL_V2.0.3.md',lines.join('\n\n')+'\n');
 console.log('Pedoman diekspor dari sumber yang sama.');

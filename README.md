@@ -1,17 +1,23 @@
-# KOMPAK Sport Hub V2.0.2 — Digital SOP & Operational Manual
+# KOMPAK Sport Hub V2.0.3 — Responsive Sidebar Hotfix
 
 Komunitas Pemuda Kedamin — turnamen futsal, pendaftaran publik tanpa login, tautan official privat, drawing sistem gugur, Match Center, dokumen, keuangan, arsip dan PWA.
 
-**Upgrade dari V2.0.0 / V2.0.1: tanpa SQL tambahan.** Seluruh file Supabase tetap identik. Jangan menjalankan ulang migrasi 0001–0009 pada database yang sudah aktif.
+**Upgrade dari V2.0.0 / V2.0.1 / V2.0.2: tanpa SQL tambahan.** Seluruh file Supabase tetap identik. Jangan menjalankan ulang migrasi 0001–0009 pada database yang sudah aktif.
 
 ## Mulai cepat
 1. Backup repository dan data, uji di staging dengan data fiktif.
 2. Ekstrak seluruh isi ZIP ke root repository yang sama, termasuk src, functions dan .github. Push main satu kali setelah uji.
 3. Cloudflare Pages: npm run build, output dist, root default. Pertahankan URL/publishable key/secret server Supabase dan pengaturan lama.
-4. Periksa V2.0.2 pada panel dan /api/users. Buka Panduan aplikasi serta Cetak & Dokumen.
+4. Periksa V2.0.3 pada panel dan /api/users. Buka Panduan aplikasi serta Cetak & Dokumen.
 5. Uji satu lembar nametag pada printer yang digunakan sebelum cetak massal.
 
-[Panduan upgrade V2.0.2](docs/UPGRADE_V2.0.2.md) · [Pedoman operasional lengkap](docs/PEDOMAN_OPERASIONAL_V2.0.2.md). Untuk database lama sebelum V2.0, ikuti [panduan V2.0](docs/UPGRADE_V2.0.md) dan sejarah versi terkait terlebih dahulu.
+[Panduan upgrade V2.0.3](docs/UPGRADE_V2.0.3.md) · [Pedoman operasional lengkap](docs/PEDOMAN_OPERASIONAL_V2.0.3.md). Untuk database lama sebelum V2.0, ikuti [panduan V2.0](docs/UPGRADE_V2.0.md) dan sejarah versi terkait terlebih dahulu.
+
+## Perbaikan V2.0.3
+- Sidebar desktop dibatasi tinggi viewport dengan daftar menu yang dapat digulir terpisah dari halaman.
+- Panduan Aplikasi dipisah dari daftar scroll agar bisa diakses langsung. Posisi scroll daftar dipertahankan saat panel dirender ulang.
+- Navigasi layar kecil tetap horizontal dengan Panduan Aplikasi sebagai tombol tersendiri. Akses per peran dan format cetak tidak berubah.
+- Tidak ada perubahan skema, data, autentikasi, atau workflow turnamen.
 
 ## Tambahan V2.0.2
 - Lima bagian dalam Panduan Aplikasi: penggunaan aplikasi, SOP turnamen, tugas & wewenang, checklist operasional, pemeliharaan & keberlanjutan.
