@@ -10,7 +10,7 @@ test('render dashboard and main pages in demo; finance hidden for operator',asyn
  globalThis.history={replaceState(){},pushState(){}};
  const interval=globalThis.setInterval;globalThis.setInterval=()=>0;
  try{
-  await import('../src/app.js');assert.match(root.innerHTML,/<h1>Dashboard<\/h1>/);assert.match(root.innerHTML,/CI Futsal &lt;test&gt;/);assert.doesNotMatch(root.innerHTML,/ARCHIVED_NON_FUTSAL/);assert.match(root.innerHTML,/V2\.0\.2/);
+  await import('../src/app.js');assert.match(root.innerHTML,/<h1>Dashboard<\/h1>/);assert.match(root.innerHTML,/<div class="nav-scroll">/);assert.match(root.innerHTML,/<div class="nav-guide"><button[^>]*data-id="guide"/);assert.equal((root.innerHTML.match(/data-id="guide"/g)||[]).length,1);assert.match(root.innerHTML,/CI Futsal &lt;test&gt;/);assert.doesNotMatch(root.innerHTML,/ARCHIVED_NON_FUTSAL/);assert.match(root.innerHTML,/V2\.0\.3/);
   for(const [page,title] of [['events','Event futsal'],['registrations','Pendaftaran peserta'],['master','Tim &amp; atlet'],['drawing','Drawing &amp; bagan'],['matches','Pertandingan &amp; live score'],['publications','Pengumuman'],['finance','Keuangan &amp; sponsorship'],['reports','Laporan &amp; arsip'],['settings','Pengaturan']]){
    await handlers.click({target:{closest:()=>({dataset:{do:'nav',id:page}})}});
    assert.ok(root.innerHTML.includes('<h1>'+title+'</h1>'),page);

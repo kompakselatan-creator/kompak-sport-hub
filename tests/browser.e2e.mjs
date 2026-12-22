@@ -11,6 +11,22 @@ try{
  const page=await browser.newPage({viewport:{width:1366,height:900}}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));page.on('dialog',d=>d.accept(d.type()==='prompt'?'Pemeriksaan CI':undefined));
  await page.goto('http://127.0.0.1:5173');await page.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();
+ // V2.0.3: use small CSS viewports to reproduce 100% zoom on smaller displays.
+ const guide=page.locator('.nav-guide [data-id="guide"]');
+ const scrollNav=page.locator('.nav-scroll');
+ const checkGuideVisible=async()=>{const b=await guide.boundingBox(),vp=page.viewportSize();assert.ok(b&&b.x>=0&&b.y>=0&&b.x+b.width<=vp.width+1&&b.y+b.height<=vp.height+1,'Guide shortcut must fit in the viewport without scrolling');};
+ await page.setViewportSize({width:1366,height:650});
+ await checkGuideVisible();
+ assert.ok(await scrollNav.evaluate(e=>e.scrollHeight>e.clientHeight),'Desktop menu must be vertically scrollable');
+ await scrollNav.evaluate(e=>{e.scrollTop=e.scrollHeight;});
+ const oldTop=await scrollNav.evaluate(e=>e.scrollTop);assert.ok(oldTop>0);
+ await scrollNav.locator('[data-id="settings"]').click();
+ await checkGuideVisible();
+ assert.ok(await scrollNav.evaluate(e=>e.scrollTop>0),'Scroll position is retained on re-render');
+ await guide.click();await page.getByRole('heading',{name:'Panduan Aplikasi',exact:true}).waitFor();await checkGuideVisible();
+ await page.setViewportSize({width:780,height:500});await checkGuideVisible();
+ await page.setViewportSize({width:1366,height:900});
+ await scrollNav.locator('[data-id="dashboard"]').click();
  await page.getByRole('button',{name:'+ Buat event',exact:true}).click();
  assert.equal(await page.locator('dialog select[name=sport]').count(),0);
  assert.equal(await page.locator('dialog select[name=bestOf]').count(),0);
@@ -55,5 +71,8 @@ try{
  await page.locator('#role-select').selectOption('operator');assert.equal(await page.getByRole('button',{name:'Keuangan & sponsor',exact:true}).count(),0);
  await page.getByRole('button',{name:'Portal publik',exact:true}).click();await page.getByRole('button',{name:'Lihat event',exact:true}).last().click();assert.ok(await page.getByText('CI Team',{exact:false}).count()>0);
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await mobile.goto('http://127.0.0.1:5173');await mobile.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ const mobileGuide=mobile.locator('.nav-guide [data-id="guide"]');const gb=await mobileGuide.boundingBox();assert.ok(gb&&gb.x>=0&&gb.x+gb.width<=390+1&&gb.y+gb.height<=844+1);
+ assert.ok(await mobile.locator('.nav-scroll').evaluate(e=>e.scrollWidth>e.clientWidth));
+ await mobileGuide.click();await mobile.getByRole('heading',{name:'Panduan Aplikasi',exact:true}).waitFor();
  assert.deepEqual(errors,[]);console.log('Browser E2E PASS');
 }finally{await browser?.close();server.kill();}

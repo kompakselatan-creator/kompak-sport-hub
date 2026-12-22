@@ -1,6 +1,6 @@
 // Reference procedures proposed for adoption by KOMPAK. No workflow/RPC changes.
 // Content is public source code: never include credentials, actual personal data or confidential instructions.
-export const MANUAL_VERSION='2.0.2';
+export const MANUAL_VERSION='2.0.3';
 export const MANUAL_NOTICE='Rancangan SOP internal; berlaku setelah disetujui pengurus KOMPAK. Sesuaikan dengan regulasi event dan keputusan technical meeting. Checklist bukan persetujuan sistem, bukti transaksi, atau dokumen yang sudah disahkan.';
 export const MANUAL_TABS=[
  ['usage','Panduan penggunaan'],
@@ -144,7 +144,7 @@ export const MAINTENANCE=[
  'Laporkan kepada panitia/Admin. Admin memeriksa status deployment, database dan log dengan akses berwenang. Setelah pulih, cocokkan catatan dengan data tersimpan sebelum melanjutkan.'], 'Register insiden, penanggung jawab, tindakan dan status penyelesaian.'),
  maintain('M-04','Pembaruan aplikasi dan pengujian regresi',[A],[
  'Simpan commit versi stabil dan cadangan database/Storage. Uji perubahan di staging dengan data fiktif; periksa hak peran, registrasi, revisi, drawing, pertandingan, cetak dan PWA.',
- 'Untuk V2.0.2 tidak ada SQL tambahan apabila basis V2.0 sudah terpasang. Gunakan konfigurasi Pages sebelumnya; jangan ulang migrasi historis.',
+ 'Untuk V2.0.3 tidak ada SQL tambahan apabila basis V2.0 sudah terpasang. Gunakan konfigurasi Pages sebelumnya; jangan ulang migrasi historis.',
  'Push source yang telah diuji ke main satu kali. Periksa deployment dan versi aplikasi, refresh PWA dan lakukan uji penerimaan tanpa mengubah data event asli.',
  'Jika perlu rollback, gunakan versi source yang kompatibel dengan skema aktif. Jangan rollback database tanpa rencana rekonsiliasi dan persetujuan.'], 'Catatan versi, commit, deployment dan hasil uji penerimaan.'),
  maintain('M-05','Pengamanan akun dan perlindungan data',[A,P,O,F],[
