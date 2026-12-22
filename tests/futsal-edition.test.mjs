@@ -21,7 +21,7 @@ test('current edition scopes event and dependent data without modifying archived
  for(const key of ['matches','finance','staff','publications','reports'])assert.deepEqual(result[key].map(e=>e.id),[key+'f']);
  assert.deepEqual(result.audit.map(e=>e.id),['common','af']);
  assert.equal(result.managedUsers.length,1);
- assert.equal(EDITION.version,'1.7.0');
+ assert.equal(EDITION.version,'2.0.0');
 });
 test('new event is always futsal, accepts 0–3 outside, retains compatibility field',()=>{
  const f={sport:'voli',fee:'250000',quota:'32',minPlayers:'5',maxPlayers:'14',maxOutside:'3',third:'true'};

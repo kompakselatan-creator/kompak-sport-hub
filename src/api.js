@@ -1,3 +1,5 @@
+import {demoMatchday,matchOps,scoreFromEvents} from './matchday.js';
+import {isMediaPath,normalizePublicImage} from './public-media.js';
 import {demoLifecycle,frozen,paused} from './event-lifecycle.js';
 import {measured,retryExact} from './diagnostics.js';
 import {validTeamId,validTeamKey} from './team-access.js';
@@ -72,11 +74,11 @@ export async function updatePassword(password){await ensure();await request('/au
 export async function logout(){if(token){try{await request('/auth/v1/logout',{},true);}catch{} }session({});recovery=false;return state();}
 export async function publicPulse(){return request('/rest/v1/rpc/ksh_public_pulse',{},false);}
 export async function state(){if(demo)return scopeState(local());try{await ensure();return scopeState(await request('/rest/v1/rpc/ksh_state',{}));}catch(e){if(e.status===401||/Akun petugas nonaktif/.test(e.message)||(!token&&e.status===400)){session({});return scopeState(await request('/rest/v1/rpc/ksh_state',{},false));}throw e;}}
-export async function action(name,p,role){if(name==='event_save'&&!isFutsal(p))throw Error('Edisi ini hanya mendukung event futsal.');if(demo){let s=local();s.role=role||'admin';
+export async function action(name,p,role){if(name.startsWith('v20:')){const act=name.slice(4);if(demo){let s=local();s.role=role||'admin';s=demoMatchday(s,act,p);s.role='admin';localStorage.setItem(STORE,JSON.stringify(s));return scopeState(s);}await ensure();const send=()=>request('/rest/v1/rpc/ksh_v20_action',{p_action:act,p_payload:p});await (['incident_add','media_attach'].includes(act)?retryExact(send):send());return state();}if(name==='event_save'&&!isFutsal(p))throw Error('Edisi ini hanya mendukung event futsal.');if(demo){let s=local();s.role=role||'admin';
  if(name==='event_save'){const old=s.events.find(e=>e.id===p.id);const limits=p.personnelLimits||readLimits({},old);if(old&&s.registrations.some(r=>r.eventId===p.id)&&JSON.stringify(readLimits({},old))!==JSON.stringify(limits))throw Error('Batas personel terkunci setelah pendaftaran.');p={...p,personnelLimits:limits};}
  if(['register','registration_update'].includes(name)){const e=s.events.find(e=>e.id===p.eventId);if(e?.sport==='futsal')p={...p,...normalizeRoster(p,e)};}
  const r=s.registrations.find(r=>r.id===p.id),m=s.matches.find(m=>m.id===p.id),e=s.events.find(e=>e.id=== (p.eventId||r?.eventId||m?.eventId||p.id));
- if(['event_lifecycle','refund_add','refund_void'].includes(name))s=demoLifecycle(s,name,p);else{if((frozen(e)||name==='event_save'&&paused(e))&&!['finance_add','finance_delete','report_save','publication_save','publication_delete','staff_set'].includes(name))throw Error('Event terkunci.');if(name==='draw'&&paused(e))throw Error('Aktifkan kembali event.');s=reduce(s,name,p);}s.role='admin';localStorage.setItem(STORE,JSON.stringify(s));return scopeState(s);}await ensure();const send=()=>request('/rest/v1/rpc/ksh_action',{p_action:name,p_payload:p});await (['refund_add','document_attach'].includes(name)?retryExact(send):send());return state();}
+ if(name==='score'&&m&&matchOps(s,m.id).mode==='detailed')throw Error('Gunakan Match Center.');if(name==='walkover'&&m&&matchOps(s,m.id).mode==='detailed'&&(s.incidents||[]).some(i=>i.matchId===m.id&&!i.voidedAt))throw Error('Koreksi kejadian sebelum walkover.');if(['event_lifecycle','refund_add','refund_void'].includes(name)){if(name==='event_lifecycle'&&p.mode==='delete'&&(s.eventOps||[]).some(x=>x.eventId===p.id))throw Error('Draf memiliki data V2.0.');s=demoLifecycle(s,name,p);}else{if((frozen(e)||name==='event_save'&&paused(e))&&!['finance_add','finance_delete','report_save','publication_save','publication_delete','staff_set'].includes(name))throw Error('Event terkunci.');if(name==='draw'&&paused(e))throw Error('Aktifkan kembali event.');s=reduce(s,name,p);if(name==='score_reopen'&&m&&matchOps(s,m.id).mode==='detailed'){const current=s.matches.find(x=>x.id===m.id);s=reduce(s,'score',{id:m.id,...scoreFromEvents(s,current),expectedVersion:Number(current.version||0),penA:0,penB:0,final:false,sets:[]});const o=s.matchOps.find(x=>x.matchId===m.id);o.phase='second';o.revision++;}}s.role='admin';localStorage.setItem(STORE,JSON.stringify(s));return scopeState(s);}await ensure();const send=()=>request('/rest/v1/rpc/ksh_action',{p_action:name,p_payload:p});await (['refund_add','document_attach'].includes(name)?retryExact(send):send());return state();}
 const fileURL=(bucket,path)=>config.url+'/storage/v1/object/'+bucket+'/'+path.split('/').map(encodeURIComponent).join('/');
 export async function uploadDocument(regId,kind,file){if(demo)throw Error('Unggah dokumen hanya tersedia pada database terhubung.');const normalized=normalizeDocument(file,kind);await ensure();const path=regId+'/'+kind+'/'+id()+'.'+normalized.extension;file=normalized.file;await parse(await fetchBounded(fileURL('ksh-documents',path),{method:'POST',headers:headers(true,{'Content-Type':file.type,'x-upsert':'false'}),body:file},30000));return path;}
 export async function downloadDocument(path){if(demo)throw Error('Dokumen hanya tersedia di mode cloud.');await ensure();const r=await fetch(config.url+'/storage/v1/object/authenticated/ksh-documents/'+path.split('/').map(encodeURIComponent).join('/'),{headers:headers()});if(!r.ok)throw Error('Dokumen tidak dapat diunduh.');const blob=await r.blob();const uri=URL.createObjectURL(blob),a=document.createElement('a');a.href=uri;a.download='KOMPAK-'+path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(uri),1000);}
@@ -106,4 +108,17 @@ export async function fetchPersonAsset(path){
 }
 export async function downloadPersonAsset(path){
  const blob=await fetchPersonAsset(path),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='KOMPAK-'+path.split('/').at(-1);a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+export function publicMediaURL(path){
+ if(!isMediaPath(path)||!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(config.url||''))return '';
+ return '/api/media?path='+encodeURIComponent(path);
+}
+export async function uploadPublicMedia(target,kind,file,expectedRevision){
+ if(demo||!validTeamId(target)||!['brand','poster','logo','team-photo'].includes(kind))throw Error('Unggah gambar memerlukan database terhubung.');
+ const {body,extension}=await normalizePublicImage(file,kind);await ensure();
+ const path=target+'/'+kind+'/'+id()+'.'+extension;
+ await parse(await fetchBounded(fileURL('ksh-public-media',path),{method:'POST',headers:headers(true,{'Content-Type':body.type,'x-upsert':'false'}),body},30000));
+ await retryExact(()=>request('/rest/v1/rpc/ksh_v20_action',{p_action:'media_attach',p_payload:{id:target,eventId:kind==='poster'?target:null,kind,path,expectedRevision,consent:true}}));
+ return state();
 }
