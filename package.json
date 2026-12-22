@@ -1,12 +1,12 @@
 {
   "name": "kompak-sport-hub",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "node scripts/server.mjs",
     "build": "node scripts/build.mjs",
-    "test": "node --test tests/engine.test.mjs tests/futsal-edition.test.mjs tests/personnel.test.mjs tests/ui-smoke.test.mjs tests/users.test.mjs tests/v12-ui.test.mjs tests/v12.test.mjs tests/mobile-registration.test.mjs tests/team-access.test.mjs tests/team-access-ui.test.mjs tests/player-identity.test.mjs tests/event-lifecycle.test.mjs tests/matchday.test.mjs tests/media.test.mjs",
+    "test": "node --test tests/engine.test.mjs tests/futsal-edition.test.mjs tests/personnel.test.mjs tests/ui-smoke.test.mjs tests/users.test.mjs tests/v12-ui.test.mjs tests/v12.test.mjs tests/mobile-registration.test.mjs tests/team-access.test.mjs tests/team-access-ui.test.mjs tests/player-identity.test.mjs tests/event-lifecycle.test.mjs tests/matchday.test.mjs tests/media.test.mjs tests/print-center.test.mjs",
     "preview": "node scripts/server.mjs --dist",
     "build:demo": "node scripts/build.mjs --demo"
   },

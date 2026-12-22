@@ -1,17 +1,23 @@
-# KOMPAK Sport Hub V2.0.0 — Integrated Futsal
+# KOMPAK Sport Hub V2.0.1 — Integrated Help Center & Print Center
 
-Komunitas Pemuda Kedamin. Sistem turnamen futsal: portal publik, pendaftaran tanpa akun, akses official melalui tautan privat, dashboard panitia/operator, drawing gugur, Match Center, dokumen, keuangan dan arsip.
+Komunitas Pemuda Kedamin — turnamen futsal, pendaftaran publik tanpa login, tautan official privat, drawing sistem gugur, Match Center, dokumen, keuangan, arsip dan PWA.
 
-## Upgrade V1.7 → V2.0
-**Satu migrasi tambahan; tidak membuat database baru dan tidak mengulang 0001–0008.**
-1. Backup database, Storage dan repository. Uji di database/branch staging terpisah.
-2. Jalankan `supabase/check_existing_database.sql` untuk memastikan penanda V1.7. Jalankan `supabase/migrations/202612220009_v20_matchday.sql` saja di SQL Editor (atau melalui satu mekanisme migrasi yang sudah dikelola; jangan gunakan keduanya bersamaan).
-3. Periksa lagi diagnostik. Pastikan matchday_table_exists, matchday_action_exists, matchday_marker_exists, media_proxy_rpc_exists bernilai true.
-4. Ekstrak isi ZIP ke root repository yang sama. Sertakan folder functions, src, supabase, scripts, tests, docs dan .github. Cloudflare Pages: build `npm run build`, output `dist`, root kosong/default.
-5. Variabel Production: SUPABASE_URL dan SUPABASE_PUBLISHABLE_KEY (Text), SUPABASE_SERVICE_ROLE_KEY (Secret server saja; bisa gunakan SUPABASE_SECRET_KEY server). Pertahankan konfigurasi Turnstile yang sudah ada. Jangan masukkan secret atau database password ke GitHub.
-6. Uji staging terlebih dahulu. Setelah dinyatakan aman, satu push GitHub main untuk V2.0, satu migrasi tambahan pada database produksi, deploy Pages. Jangan membuka pendaftaran resmi sebelum checklist selesai.
+**Upgrade dari V2.0.0: tanpa SQL tambahan.** Seluruh file Supabase tetap identik. Jangan menjalankan ulang migrasi 0001–0009 pada database yang sudah aktif.
 
-Lihat [Panduan lengkap V2.0](docs/UPGRADE_V2.0.md). Seluruh panduan historis versi sebelumnya disertakan sebagai referensi; bukan instruksi untuk mengulang migrasi.
+## Mulai cepat
+1. Backup repository dan data, uji di staging dengan data fiktif.
+2. Ekstrak seluruh isi ZIP ke root repository yang sama, termasuk src, functions dan .github. Push main satu kali setelah uji.
+3. Cloudflare Pages: npm run build, output dist, root default. Pertahankan URL/publishable key/secret server Supabase dan pengaturan lama.
+4. Periksa V2.0.1 pada panel dan /api/users. Buka Panduan aplikasi serta Cetak & Dokumen.
+5. Uji satu lembar nametag pada printer yang digunakan sebelum cetak massal.
+
+[Panduan V2.0.1](docs/UPGRADE_V2.0.1.md). Untuk database lama sebelum V2.0, ikuti [panduan V2.0](docs/UPGRADE_V2.0.md) dan sejarah versi terkait terlebih dahulu.
+
+## Tambahan V2.0.1
+- Pusat Bantuan berdasarkan peran Admin Utama, Panitia, Operator, Official dan Publik; pencarian topik, FAQ, tautan navigasi sesuai akses, cetak panduan dan riwayat versi.
+- Cetak & Dokumen: nametag per orang, per tim atau seluruh tim resmi (Admin Utama/Panitia), pilihan 85,6 × 54 mm, 90 × 60 mm dan 90 × 120 mm, pratinjau A4 dan kelompok maksimal 80 kartu. Akses dan data diperiksa kembali sebelum klik print. Foto privat tetap privat, QR pemain membuka verifikasi petugas.
+- Pusat dokumen DSP, rekap, technical meeting, jadwal, bagan per babak, berita acara pertandingan, statistik, sertifikat, bukti penerimaan dan LPJ sesuai kewenangan yang ada.
+- Tidak ada perubahan skema, Auth, bucket, kebijakan akses, alur pembayaran atau fitur pertandingan.
 
 ## Tambahan V2.0
 - Logo organisasi, pilihan palet, poster, logo dan foto tim. Gambar publik dipisahkan dari dokumen identitas dan pembayaran. Unggah serta tarik publikasi dari aplikasi.
@@ -22,6 +28,5 @@ Lihat [Panduan lengkap V2.0](docs/UPGRADE_V2.0.md). Seluruh panduan historis ver
 - Statistik final, top skor, kartu, penanda ambang kartu, keputusan disiplin oleh panitia, penghargaan, sertifikat.
 - Cetak agenda/berita acara meeting, drawing, jadwal, DSP, hasil pertandingan, statistik dan bukti penerimaan biaya yang telah diverifikasi. Laporan dan LPJ V1.7 tetap tersedia.
 
-## Pengembangan
-Node ≥20: `npm ci`, `npm test`, `npm run dev`, `npm run build:demo`. Mode demo bukan database bersama; gambar cloud memerlukan Supabase.
-62 tes Node lulus, termasuk 56 regresi lama. Build demo dan cloud dengan kredensial fiktif diperiksa. GitHub Actions mencakup pengujian PostgreSQL terisolasi, concurrency V1.7, migrasi V2.0 dan automasi browser. SQL/CI PostgreSQL, HP fisik dan kapasitas produksi belum divalidasi langsung di lingkungan pembuatan. Jangan gunakan data nyata untuk uji beban.
+## Pengembangan dan verifikasi
+Node ≥20: npm ci, npm test, npm run dev, npm run build:demo. Build cloud memerlukan Project URL dan publishable key. 68 tes Node lulus, build demo dan cloud dengan konfigurasi fiktif lulus, file supabase identik dengan V2.0.0. Tes E2E/print di Chromium tidak dapat dijalankan lokal karena binary tidak tersedia; test ditambahkan di GitHub Actions. Ukur satu lembar contoh sebelum mencetak massal. Tidak ada perubahan pada produksi.
