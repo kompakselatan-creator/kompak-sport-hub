@@ -188,3 +188,21 @@
 @media print{.help-search{display:none!important}.help-topic,.help-faq{break-inside:avoid;page-break-inside:avoid}}
 
 @media print{:root,body{background:#fff!important}}
+
+/* V2.0.2 Digital SOP & Operational Manual */
+.manual-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:1.25rem 0 .75rem}
+.manual-tabs button{font-size:.875rem;white-space:normal;text-align:left}
+.manual-notice{font-size:.88rem;line-height:1.5;padding:.75rem 1rem;background:#f7f1dc;color:#573e13;border-left:3px solid #a67c2b;border-radius:.35rem}
+.manual-procedure h3{margin:0}.manual-procedure h4{margin:.25rem 0 0;font-size:1rem}
+.manual-procedure ol,.help-topic ol{padding-left:1.5rem;line-height:1.6}
+.manual-procedure li+li,.help-topic li+li{margin-top:.35rem}
+.manual-gate{background:#eff5f0;border-left:3px solid #51795e;padding:.6rem .9rem;border-radius:.35rem;color:#234630}
+.manual-gate p{margin:0}
+.manual-table-wrap{overflow-x:auto}.manual-table{min-width:680px;width:100%;border-collapse:collapse;font-size:.85rem}
+.manual-table th,.manual-table td{vertical-align:top;padding:.6rem;border:1px solid #dbe4dc;text-align:left;white-space:normal}.manual-table td:not(:last-child){text-align:center}.manual-table thead th{background:#e7f0e8;color:#193e28}
+.manual-progress{display:flex;gap:.75rem;align-items:center;flex-wrap:wrap}.manual-progress progress{width:min(100%,260px);accent-color:#236949}
+.manual-check-items{display:grid;gap:0}.manual-check{display:flex;align-items:flex-start;gap:.75rem;border-bottom:1px solid #dbe4dc;padding:.8rem 0;font-weight:400;line-height:1.5;cursor:pointer}
+.manual-check input[type=checkbox]{width:1.15rem;height:1.15rem;flex:0 0 1.15rem;accent-color:#236949;margin:.15rem 0 0;padding:0}.manual-print-mark{display:none}
+.manual-sign{font-size:.9rem;line-height:1.8;overflow-wrap:anywhere}
+@media(max-width:600px){.manual-tabs button{flex:1 1 44%}.manual-tabs{gap:.4rem}.manual-check{padding:.75rem 0}}
+@media print{.manual-tabs,.manual-control,.manual-role-picker,.manual-next,.help-search{display:none!important}.manual-table-wrap{overflow:visible!important}.manual-table{min-width:0!important;font-size:8pt!important;table-layout:fixed}.manual-table th,.manual-table td{padding:4px!important;overflow-wrap:anywhere}.manual-table tr{break-inside:avoid}.manual-check input{display:none!important}.manual-print-mark{display:inline!important;font-size:12pt}.manual-check{break-inside:avoid}.manual-procedure{break-inside:auto!important;page-break-inside:auto!important}.manual-procedure h3,.manual-procedure h4{break-after:avoid}.manual-notice{background:white;color:black;border:1px solid #bbb}.manual-gate{background:white;color:black}.manual-progress progress{display:none}.manual-sign{break-inside:avoid}}

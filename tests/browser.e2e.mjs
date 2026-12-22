@@ -38,6 +38,15 @@ try{
  await page.getByRole('button',{name:'← Cetak & Dokumen'}).click();await page.locator('.nav').getByRole('button',{name:'Panduan aplikasi',exact:false}).click();
  await page.getByRole('searchbox').fill('nametag');await page.getByRole('button',{name:'Cari',exact:true}).click();assert.ok(await page.getByText('Nametag / ID Card',{exact:true}).count()>0);
  await page.getByRole('button',{name:'Hapus pencarian'}).click();
+ await page.getByRole('button',{name:'SOP turnamen',exact:true}).click();
+ assert.equal(await page.locator('.manual-procedure').count(),16);
+ await page.getByRole('button',{name:'Checklist operasional',exact:true}).click();
+ await page.locator('#manual-item-i1').check();assert.match(await page.locator('.manual-progress').innerText(),/1\/5 diperiksa/);
+ await page.locator('#manual-checklist-select').selectOption('CL-02');assert.match(await page.locator('.manual-progress').innerText(),/0\/5 diperiksa/);
+ await page.locator('#manual-checklist-select').selectOption('CL-01');assert.match(await page.locator('.manual-progress').innerText(),/1\/5 diperiksa/);
+ await page.emulateMedia({media:'print'});assert.equal(await page.locator('.manual-print-mark').first().isVisible(),true);assert.equal(await page.locator('.manual-tabs').isVisible(),false);assert.ok((await page.pdf({preferCSSPageSize:true})).length>1000);await page.emulateMedia({media:'screen'});
+ await page.getByRole('button',{name:'Reset centang',exact:true}).click();assert.match(await page.locator('.manual-progress').innerText(),/0\/5 diperiksa/);
+ await page.getByRole('button',{name:'Panduan penggunaan',exact:true}).click();
  await page.getByRole('button',{name:'Event futsal',exact:true}).click();await page.getByRole('button',{name:'Pendaftaran tutup',exact:true}).click();
  await page.getByRole('button',{name:'Drawing & bagan',exact:true}).click();await page.getByRole('button',{name:'Mulai drawing'}).click();await page.getByRole('button',{name:'Kunci drawing'}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
  await page.getByRole('button',{name:'Skor',exact:true}).click();assert.equal(await page.locator('textarea[name=sets]').count(),0);await page.locator('input[name=scoreA]').fill('3');await page.locator('input[name=scoreB]').fill('1');await page.locator('select[name=final]').selectOption('true');await page.getByRole('button',{name:'Simpan',exact:true}).click();await page.locator('dialog[open]').waitFor({state:'hidden'});
