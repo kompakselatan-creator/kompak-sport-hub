@@ -10,7 +10,7 @@ test('render dashboard and main pages in demo; finance hidden for operator',asyn
  globalThis.history={replaceState(){},pushState(){}};
  const interval=globalThis.setInterval;globalThis.setInterval=()=>0;
  try{
-  await import('../src/app.js');assert.match(root.innerHTML,/<h1>Dashboard<\/h1>/);assert.match(root.innerHTML,/<div class="nav-scroll">/);assert.match(root.innerHTML,/<div class="nav-guide"><button[^>]*data-id="guide"/);assert.equal((root.innerHTML.match(/data-id="guide"/g)||[]).length,1);assert.match(root.innerHTML,/CI Futsal &lt;test&gt;/);assert.doesNotMatch(root.innerHTML,/ARCHIVED_NON_FUTSAL/);assert.match(root.innerHTML,/V2\.1\.0/);
+  await import('../src/app.js');assert.match(root.innerHTML,/<h1>Dashboard<\/h1>/);assert.match(root.innerHTML,/<div class="nav-scroll">/);assert.match(root.innerHTML,/<div class="nav-guide"><button[^>]*data-id="guide"/);assert.equal((root.innerHTML.match(/data-id="guide"/g)||[]).length,1);assert.match(root.innerHTML,/CI Futsal &lt;test&gt;/);assert.doesNotMatch(root.innerHTML,/ARCHIVED_NON_FUTSAL/);assert.match(root.innerHTML,/V2\.1\.1/);
   for(const [page,title] of [['events','Event futsal'],['registrations','Pendaftaran peserta'],['master','Tim &amp; atlet'],['drawing','Drawing &amp; bagan'],['matches','Pertandingan &amp; live score'],['publications','Pengumuman'],['finance','Keuangan &amp; sponsorship'],['reports','Laporan &amp; arsip'],['settings','Pengaturan']]){
    await handlers.click({target:{closest:()=>({dataset:{do:'nav',id:page}})}});
    assert.ok(root.innerHTML.includes('<h1>'+title+'</h1>'),page);
@@ -22,8 +22,9 @@ test('render dashboard and main pages in demo; finance hidden for operator',asyn
   handlers.change({target:{id:'role-select',value:'operator'}});await click('nav','print-center');assert.doesNotMatch(root.innerHTML,/Pratinjau nametag|CI Medic/);
   handlers.change({target:{id:'role-select',value:'participant'}});await click('nav','print-center');assert.doesNotMatch(root.innerHTML,/Seluruh tim resmi|CI Pending Team/);
   handlers.change({target:{id:'role-select',value:'admin'}});
-  await click('nav','guide');
-  await click('guide-tab',undefined,'sop');assert.match(root.innerHTML,/SOP-01/);assert.match(root.innerHTML,/SOP-16/);
+  await click('nav','guide');assert.match(root.innerHTML,/Alur kerja · Admin Utama/);assert.match(root.innerHTML,/Publikasikan PDF tata tertib/);assert.equal((root.innerHTML.match(/workflow-step/g)||[]).length,12);
+  handlers.change({target:{id:'workflow-stage',value:'Persiapan'}});assert.equal((root.innerHTML.match(/workflow-step/g)||[]).length,4);assert.doesNotMatch(root.innerHTML,/Kontrol hasil, koreksi final/);
+  handlers.change({target:{id:'workflow-stage',value:''}});await click('guide-tab',undefined,'sop');assert.match(root.innerHTML,/SOP-01/);assert.match(root.innerHTML,/SOP-16/);
   await click('guide-tab',undefined,'roles');assert.match(root.innerHTML,/Matriks kewenangan/);assert.match(root.innerHTML,/Anggaran, sponsor/);
   await click('guide-tab',undefined,'checklists');assert.match(root.innerHTML,/0\/5 diperiksa/);
   handlers.change({target:{id:'manual-item-i1',dataset:{manualItem:'i1'},checked:true}});assert.match(root.innerHTML,/1\/5 diperiksa/);
@@ -32,14 +33,14 @@ test('render dashboard and main pages in demo; finance hidden for operator',asyn
   await click('manual-reset');assert.match(root.innerHTML,/0\/5 diperiksa/);
   await click('guide-tab',undefined,'maintenance');assert.match(root.innerHTML,/M-06/);
   await click('guide-role',undefined,'operator');await click('guide-tab',undefined,'maintenance');assert.doesNotMatch(root.innerHTML,/M-06|M-01/);assert.match(root.innerHTML,/M-03/);
-  await click('guide-role',undefined,'admin');
+  await click('guide-role',undefined,'admin');await click('guide-tab',undefined,'workflow');
   for(const [key,title] of [['admin','Admin Utama'],['panitia','Panitia'],['operator','Operator pertandingan'],['participant','Official / manajer tim']]){
    handlers.change({target:{id:'role-select',value:key}});
    await click('nav','guide');assert.match(root.innerHTML,/<h1>Panduan Aplikasi<\/h1>/);
-   assert.ok(root.innerHTML.includes('>'+title+'</h2>'));
+   assert.ok(root.innerHTML.includes('Alur kerja · '+title+'</h2>'));
    if(key==='admin'){
     assert.match(root.innerHTML,/Langkah berikutnya/);
-    await click('guide-role',undefined,'operator');assert.match(root.innerHTML,/Input skor futsal/);
+    await click('guide-role',undefined,'operator');assert.match(root.innerHTML,/Mulai Match Center dan catat kejadian/);
    }else{
     assert.doesNotMatch(root.innerHTML,/Pilih jenis panduan/);
     assert.doesNotMatch(root.innerHTML,/data-id="finance"/);
@@ -47,7 +48,7 @@ test('render dashboard and main pages in demo; finance hidden for operator',asyn
   }
   handlers.change({target:{id:'role-select',value:'operator'}});assert.doesNotMatch(root.innerHTML,/data-id="finance"/);
   await click('public');assert.match(root.innerHTML,/data-do="public-guide"/);
-  await click('public-guide');assert.match(root.innerHTML,/<h1>Panduan Aplikasi<\/h1>/);assert.match(root.innerHTML,/Official \/ manajer tim/);assert.doesNotMatch(root.innerHTML,/Anggaran dan sponsorship/);
+  await click('public-guide');assert.match(root.innerHTML,/<h1>Panduan Aplikasi<\/h1>/);assert.match(root.innerHTML,/Alur kerja · Official \/ manajer tim/);assert.doesNotMatch(root.innerHTML,/Realisasi keuangan, LPJ/);await click('public-guide-role',undefined,'public');assert.match(root.innerHTML,/Alur kerja · Pengunjung/);assert.doesNotMatch(root.innerHTML,/Tutup daftar, technical meeting dan drawing/);await click('public-guide-role',undefined,'participant');
   await click('guide-tab',undefined,'checklists');assert.match(root.innerHTML,/CL-03/);assert.doesNotMatch(root.innerHTML,/CL-10/);
   await click('guide-tab',undefined,'maintenance');assert.match(root.innerHTML,/M-03/);assert.doesNotMatch(root.innerHTML,/M-06|M-01/);
   await click('public-home');assert.match(root.innerHTML,/Semangat Pemuda/);

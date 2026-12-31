@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {PROCEDURES,AUTHORITY,ROLE_COLUMNS,ROLE_DUTIES,MAINTENANCE,CHECKLISTS,visibleProcedures,visibleMaintenance,visibleChecklists,createChecklistSession,MANUAL_TABS} from '../src/operational-manual.js';
 test('SOP coverage, unique identifiers and complete control/evidence fields',()=>{
- assert.equal(MANUAL_TABS.length,5);
+ assert.equal(MANUAL_TABS.length,7);
  assert.equal(PROCEDURES.length,16);
  assert.equal(new Set(PROCEDURES.map(x=>x.id)).size,16);
  for(const p of PROCEDURES){assert.ok(p.owner&&p.prereq&&p.gate&&p.output.length&&p.steps.length>=3);assert.ok(p.roles.every(r=>ROLE_COLUMNS.includes(r)));}

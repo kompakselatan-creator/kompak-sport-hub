@@ -52,7 +52,7 @@ try{
  await page.emulateMedia({media:'print'});assert.equal(await page.locator('.card-preview .document-toolbar').isVisible(),false);
  const generated=await page.pdf({preferCSSPageSize:true,printBackground:true});assert.ok(generated.length>1000);await page.emulateMedia({media:'screen'});
  await page.getByRole('button',{name:'← Cetak & Dokumen'}).click();await page.locator('.nav').getByRole('button',{name:'Panduan aplikasi',exact:false}).click();
- await page.getByRole('searchbox').fill('nametag');await page.getByRole('button',{name:'Cari',exact:true}).click();assert.ok(await page.getByText('Nametag / ID Card',{exact:true}).count()>0);
+ await page.getByRole('button',{name:'Alur kerja',exact:true}).click();assert.equal(await page.locator('.workflow-step').count(),12);await page.locator('#workflow-stage').selectOption('Persiapan');assert.equal(await page.locator('.workflow-step').count(),4);await page.locator('#workflow-stage').selectOption('');await page.getByRole('searchbox').fill('nametag');await page.getByRole('button',{name:'Cari',exact:true}).click();assert.ok(await page.getByRole('heading',{name:'Cetak nametag dan kontrol hari pertandingan'}).count()>0);
  await page.getByRole('button',{name:'Hapus pencarian'}).click();
  await page.getByRole('button',{name:'SOP turnamen',exact:true}).click();
  assert.equal(await page.locator('.manual-procedure').count(),16);
@@ -73,6 +73,6 @@ try{
  const mobile=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});await mobile.goto('http://127.0.0.1:5173');await mobile.getByRole('heading',{name:'Dashboard',exact:true}).waitFor();assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
  const mobileGuide=mobile.locator('.nav-guide [data-id="guide"]');const gb=await mobileGuide.boundingBox();assert.ok(gb&&gb.x>=0&&gb.x+gb.width<=390+1&&gb.y+gb.height<=844+1);
  assert.ok(await mobile.locator('.nav-scroll').evaluate(e=>e.scrollWidth>e.clientWidth));
- await mobileGuide.click();await mobile.getByRole('heading',{name:'Panduan Aplikasi',exact:true}).waitFor();
+ await mobileGuide.click();await mobile.getByRole('heading',{name:'Panduan Aplikasi',exact:true}).waitFor();assert.ok(await mobile.locator('.workflow-step').count());assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
  assert.deepEqual(errors,[]);console.log('Browser E2E PASS');
 }finally{await browser?.close();server.kill();}
