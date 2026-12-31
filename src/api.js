@@ -122,3 +122,38 @@ export async function uploadPublicMedia(target,kind,file,expectedRevision){
  await retryExact(()=>request('/rest/v1/rpc/ksh_v20_action',{p_action:'media_attach',p_payload:{id:target,eventId:kind==='poster'?target:null,kind,path,expectedRevision,consent:true}}));
  return state();
 }
+
+// V2.1: Realtime readiness and event-scoped PDF rules. Auth remains in existing REST RPC.
+export const syncConfig=()=>({url:config.url,key:config.key});
+export async function syncStatus(){if(demo)return {version:'2.1',rules:false,broadcast:false};return request('/rest/v1/rpc/ksh_v21_status',{},false);}
+export async function rulesMeta(eventId){
+ if(demo)return {available:false,revision:0,title:''};
+ if(!validTeamId(eventId))throw Error('Event tidak sah.');
+ await ensure();return request('/rest/v1/rpc/ksh_v21_rules_meta',{p_event:eventId});
+}
+export async function saveEventRules(eventId,file,title,expectedRevision,remove=false){
+ if(demo)throw Error('Pengelolaan PDF resmi tersedia pada mode cloud.');
+ if(!validTeamId(eventId)||!Number.isInteger(expectedRevision)||expectedRevision<0)throw Error('Event atau versi dokumen tidak sah.');
+ await ensure();if(!token)throw Error('Masuk sebagai Admin Utama.');
+ let path=null;
+ if(!remove){
+  const {validateRulesPDF}=await import('./event-rules.js');await validateRulesPDF(file);
+  title=String(title||'').trim();if(!title||title.length>120)throw Error('Isi judul dokumen (1–120 karakter).');
+  path=eventId.toLowerCase()+'/'+id()+'.pdf';
+  await parse(await fetchBounded(fileURL('ksh-event-rules',path),{method:'POST',headers:headers(true,{'Content-Type':'application/pdf','x-upsert':'false'}),body:file},45000));
+ }
+ // Old or partial uploads are not published until this revision-checked RPC succeeds.
+ return request('/rest/v1/rpc/ksh_v21_rules_save',{p_event:eventId,p_path:path,p_title:title||'',p_revision:expectedRevision});
+}
+export async function downloadEventRules(eventId){
+ const {rulesFilename,validateRulesPDF}=await import('./event-rules.js');
+ if(demo)throw Error('Mode simulasi: PDF resmi tersedia setelah panitia mengunggah di mode cloud.');
+ if(!validTeamId(eventId))throw Error('Event tidak sah.');
+ await ensure();
+ const h=token?{Authorization:'Bearer '+token}:{};
+ const r=await fetchBounded('/api/rules?event='+encodeURIComponent(eventId),{headers:h,cache:'no-store'},30000);
+ if(!r.ok){const msg=await r.json().catch(()=>null);throw Error(msg?.message||(r.status===404?'Tata tertib belum diunggah panitia.':'Tata tertib belum dapat diunduh. Hubungi panitia.'));}
+ if(!/^application\/pdf(?:;|$)/i.test(r.headers.get('content-type')||''))throw Error('Respons dokumen tidak valid.');
+ const blob=await r.blob();await validateRulesPDF(blob);
+ const uri=URL.createObjectURL(blob),a=document.createElement('a');a.href=uri;a.download=rulesFilename(eventId);a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(uri),60000);
+}

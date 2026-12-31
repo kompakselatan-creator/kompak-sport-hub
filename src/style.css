@@ -232,3 +232,17 @@
  .sidebar .nav-guide{max-width:43%;border-top:0;border-left:1px solid #ffffff26;padding:4px;display:flex;align-items:stretch}
  .sidebar .nav-guide button{text-align:left}
 }
+
+/* V2.1.0: lightweight connection feedback and event rules download. */
+.sync-status{display:inline-flex;align-items:center;gap:6px;white-space:normal;border-radius:999px;padding:5px 9px;font-size:11px;font-weight:700;color:#315849;background:#e7f1e9;line-height:1.3}
+.sync-status:before{content:'';display:block;width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#569260}
+.sync-status[data-mode="live"]:before{background:#168444}
+.sync-status[data-mode="retry"],.sync-status[data-mode="offline"]{background:#fff0d0;color:#835813}
+.sync-status[data-mode="retry"]:before,.sync-status[data-mode="offline"]:before{background:#b87818}
+.sync-status[data-mode="connecting"]:before,.sync-status[data-mode="fallback"]:before{background:#728593}
+.sync-form-note{background:#fff3cf;color:#715524;border:1px solid #e8d99f;border-radius:8px;padding:9px 12px;font-size:12px}
+.sync-form-note[hidden]{display:none!important}
+.rules-panel{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;background:#f2f7f1;padding:12px}
+.rules-panel .muted{margin-top:3px}
+@media(max-width:480px){.rules-panel button{width:100%}}
+@media print{.sync-status,.sync-form-note,.rules-panel button{display:none!important}}

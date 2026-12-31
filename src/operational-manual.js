@@ -1,6 +1,6 @@
 // Reference procedures proposed for adoption by KOMPAK. No workflow/RPC changes.
 // Content is public source code: never include credentials, actual personal data or confidential instructions.
-export const MANUAL_VERSION='2.0.3';
+export const MANUAL_VERSION='2.1.0';
 export const MANUAL_NOTICE='Rancangan SOP internal; berlaku setelah disetujui pengurus KOMPAK. Sesuaikan dengan regulasi event dan keputusan technical meeting. Checklist bukan persetujuan sistem, bukti transaksi, atau dokumen yang sudah disahkan.';
 export const MANUAL_TABS=[
  ['usage','Panduan penggunaan'],
@@ -15,7 +15,7 @@ const make=(id,title,stage,roles,owner,prereq,steps,output,gate,menu)=>({id,titl
 export const PROCEDURES=[
  make('SOP-01','Persiapan dan pembentukan event','Persiapan',INTERNAL,'Admin Utama; panitia menyiapkan kebutuhan.',
  'Ada penanggung jawab, jadwal dan konsep turnamen yang disetujui.',
- ['Tetapkan regulasi, kategori, kuota, batas roster, wilayah lokal/luar, pendamping, sistem gugur, biaya, mekanisme penalti, kartu dan keberatan. Maksimum pemain luar daerah mengikuti konfigurasi yang ditetapkan; jangan mengubah regulasi setelah peserta masuk.','Susun anggaran, lokasi dan jadwal, petugas, fasilitas medis, prosedur keadaan darurat, akses internet dan alternatif pencatatan.','Buat event Draf; isi batas pendaftaran/revisi dalam WIB, lokasi, instruksi pembayaran, poster dan informasi publik. Uji menggunakan event simulasi/staging.','Pengurus menyetujui kesiapan. Admin membuka pendaftaran dan membagikan tautan resmi.'],
+ ['Tetapkan regulasi, kategori, kuota, batas roster, wilayah lokal/luar, pendamping, sistem gugur, biaya, mekanisme penalti, kartu dan keberatan. Maksimum pemain luar daerah mengikuti konfigurasi yang ditetapkan; jangan mengubah regulasi setelah peserta masuk.','Susun anggaran, lokasi dan jadwal, petugas, fasilitas medis, prosedur keadaan darurat, akses internet dan alternatif pencatatan.','Buat event Draf; isi batas pendaftaran/revisi dalam WIB, lokasi, instruksi pembayaran, poster dan informasi publik. Admin unggah PDF resmi melalui Kelola tata tertib (PDF). Uji menggunakan event simulasi/staging.','Pengurus menyetujui kesiapan. Admin membuka pendaftaran dan membagikan tautan resmi.'],
  ['Regulasi yang ditetapkan; rencana anggaran dan jadwal; daftar petugas; tautan publik.'],
  'Jangan membuka pendaftaran sebelum regulasi, biaya, batas waktu, petugas dan sarana siap.','events'),
  make('SOP-02','Akun, pembagian tugas dan uji kesiapan','Persiapan',INTERNAL,'Admin Utama; panitia/operator melakukan uji akses.',
@@ -25,7 +25,7 @@ export const PROCEDURES=[
  'Akses yang salah perlu diperbaiki sebelum menerima data peserta; jangan berbagi akun bersama.','users'),
  make('SOP-03','Pendaftaran tim dan pengelolaan mandiri','Pendaftaran',ALL,'Official/manajer tim; panitia membantu, Admin Utama melakukan pengawasan.',
  'Event sedang membuka pendaftaran, kuota dan batas waktu tersedia.',
- ['Buka tautan publik, baca regulasi, pilih Daftar tim; peserta tidak memerlukan akun, password atau OTP.','Isi identitas tim, nama official dan kontak WhatsApp, pendamping, roster pemain, nomor punggung, domisili/status, sesuai aturan. Pilih foto/dokumen jika diperlukan dan berikan persetujuan yang sesuai.','Kirim pendaftaran satu kali. Simpan tanda terima, link pelacakan dan tautan pengelolaan privat di tempat aman. Tautan pengelolaan tidak boleh disebar ke publik.','Jika jaringan terputus, periksa status/receipt dan hubungi petugas sebelum mengirim ulang. Revisi melalui tautan privat selama batas revisi dan sebelum drawing sesuai status kelayakan.'],
+ ['Buka tautan publik, baca regulasi, pilih Daftar tim dan Download tata tertib (PDF); peserta tidak memerlukan akun, password atau OTP.','Isi identitas tim, nama official dan kontak WhatsApp, pendamping, roster pemain, nomor punggung, domisili/status, sesuai aturan. Pilih foto/dokumen jika diperlukan dan berikan persetujuan yang sesuai.','Kirim pendaftaran satu kali. Simpan tanda terima, link pelacakan dan tautan pengelolaan privat di tempat aman. Tautan pengelolaan tidak boleh disebar ke publik.','Jika jaringan terputus, periksa status/receipt dan hubungi petugas sebelum mengirim ulang. Revisi melalui tautan privat; tata tertib tetap tersedia pada formulir Edit tim. Edit selama batas revisi dan sebelum drawing sesuai status kelayakan.'],
  ['Data registrasi pada aplikasi; ID registrasi; tanda terima; tautan privat disimpan official sendiri.'],
  'Pendaftaran diterima bukan berarti tim resmi. Tidak ada verifikasi WhatsApp otomatis. Jangan memakai akun petugas untuk pendaftaran publik.','registrations'),
  make('SOP-04','Verifikasi roster dan pemeriksaan kelayakan','Pendaftaran',TEAM,'Panitia memeriksa; Admin Utama menangani pengecualian yang berwenang; official melengkapi.',
@@ -90,7 +90,7 @@ export const PROCEDURES=[
  'Jangan menyebarkan data privat atau menggunakan kembali keputusan lama tanpa pemeriksaan.','reports'),
  make('SOP-16','Gangguan koneksi dan rekonsiliasi data','Kondisi khusus',ALL,'Masing-masing pengguna melaporkan; panitia/operator menangani operasional; Admin Utama mengoordinasi pemulihan.',
  'Terjadi gangguan jaringan, gagal simpan, status tidak konsisten atau aplikasi tidak bisa dibuka.',
- ['Hentikan pengiriman ulang. Catat waktu WIB, event/laga/registrasi, pesan error dan langkah terakhir tanpa mencantumkan password atau tautan rahasia.','Cek koneksi/perangkat dan muat ulang data. Periksa receipt pendaftaran atau riwayat kejadian/skor sebelum mencoba kembali. Gunakan catatan manual resmi sementara untuk pertandingan, jangan menyatakan bahwa aplikasi menyimpan offline.','Laporkan ke panitia/Admin; satu petugas ditetapkan untuk rekonsiliasi catatan manual dengan data server saat koneksi pulih. Ulangi hanya transaksi yang dipastikan belum tersimpan.','Jika gangguan berlanjut, Admin memutuskan tindak lanjut operasional sesuai pengurus dan mengumumkan perubahan bila perlu. Simpan log insiden/tindakan tanpa data rahasia.'],
+ ['Hentikan pengiriman ulang. Catat waktu WIB, event/laga/registrasi, pesan error dan langkah terakhir tanpa mencantumkan password atau tautan rahasia.','Cek koneksi/perangkat dan status sinkron otomatis. Saat formulir terbuka, isian tidak ditimpa; jika konflik revisi, catat perubahan penting lalu tutup dan buka data terbaru. Periksa receipt pendaftaran atau riwayat kejadian/skor sebelum mencoba kembali. Gunakan catatan manual resmi sementara untuk pertandingan, jangan menyatakan bahwa aplikasi menyimpan offline.','Laporkan ke panitia/Admin; satu petugas ditetapkan untuk rekonsiliasi catatan manual dengan data server saat koneksi pulih. Ulangi hanya transaksi yang dipastikan belum tersimpan.','Jika gangguan berlanjut, Admin memutuskan tindak lanjut operasional sesuai pengurus dan mengumumkan perubahan bila perlu. Simpan log insiden/tindakan tanpa data rahasia.'],
  ['Register gangguan, catatan manual yang disahkan, rekonsiliasi dan tindak lanjut.'],
  'Jangan melakukan reset, migrasi ulang atau mengubah database untuk mengatasi gagal koneksi tanpa diagnosis dan backup.','guide')
 ];
@@ -99,7 +99,7 @@ export const PROCEDURES=[
 // Values: K manage, T own team, R read permitted information, S support/off-app, - not available.
 const row=(id,task,cells,note)=>({id,task,cells,note});
 export const AUTHORITY=[
- row('event','Membuat event, regulasi dan status event',['K','S','R','R','R'],'Admin menetapkan regulasi dan status; publik hanya event yang dipublikasikan.'),
+ row('event','Membuat event, regulasi dan status event',['K','S','R','R','R'],'Admin menetapkan regulasi, mengelola PDF tata tertib dan status; publik hanya event yang dipublikasikan.'),
  row('users','Akun, peran dan penugasan petugas',['K','–','–','–','–'],'Admin Utama; masing-masing petugas menggunakan akun sendiri.'),
  row('reg','Daftar / revisi roster dan foto tim',['K','S','–','T','S'],'Pengunjung dapat mendaftar tanpa login; pengelolaan tim memerlukan tautan privat. Panitia memeriksa, bukan mengedit data milik tim.'),
  row('valid','Verifikasi kelayakan peserta',['K','K','–','T','–'],'Official melihat status timnya; tidak menyetujui sendiri.'),
@@ -144,7 +144,7 @@ export const MAINTENANCE=[
  'Laporkan kepada panitia/Admin. Admin memeriksa status deployment, database dan log dengan akses berwenang. Setelah pulih, cocokkan catatan dengan data tersimpan sebelum melanjutkan.'], 'Register insiden, penanggung jawab, tindakan dan status penyelesaian.'),
  maintain('M-04','Pembaruan aplikasi dan pengujian regresi',[A],[
  'Simpan commit versi stabil dan cadangan database/Storage. Uji perubahan di staging dengan data fiktif; periksa hak peran, registrasi, revisi, drawing, pertandingan, cetak dan PWA.',
- 'Untuk V2.0.3 tidak ada SQL tambahan apabila basis V2.0 sudah terpasang. Gunakan konfigurasi Pages sebelumnya; jangan ulang migrasi historis.',
+ 'Untuk V2.1.0 jalankan migrasi tambahan 202612310010_v21_sync_rules.sql apabila basis V2.0 sudah terpasang. Gunakan konfigurasi Pages sebelumnya; jangan ulang migrasi historis.',
  'Push source yang telah diuji ke main satu kali. Periksa deployment dan versi aplikasi, refresh PWA dan lakukan uji penerimaan tanpa mengubah data event asli.',
  'Jika perlu rollback, gunakan versi source yang kompatibel dengan skema aktif. Jangan rollback database tanpa rencana rekonsiliasi dan persetujuan.'], 'Catatan versi, commit, deployment dan hasil uji penerimaan.'),
  maintain('M-05','Pengamanan akun dan perlindungan data',[A,P,O,F],[
@@ -167,7 +167,7 @@ export const CHECKLISTS=[
  'Jadwal, venue, batas daftar/revisi WIB dan kontak panitia diperiksa.',
  'Instruksi pembayaran, biaya dan keputusan pembatalan/refund disiapkan.',
  {text:'Akun pribadi petugas, penugasan dan backup sebelum pembukaan diuji.',roles:[A]},
- 'Poster, tautan publik, pendaftaran HP dan tanda terima privat diuji dengan data fiktif.']),
+ 'Poster, PDF tata tertib, tautan publik, pendaftaran HP dan tanda terima privat diuji dengan data fiktif.']),
  checklist('CL-02','Pendaftaran dan verifikasi','Pendaftaran',[A,P],[
  'Cek pendaftaran di event yang tepat, roster dan pendamping sesuai regulasi.',
  'Identitas, asal pemain, nomor punggung, foto serta indikasi pemain ganda telah diperiksa.',
@@ -175,7 +175,7 @@ export const CHECKLISTS=[
  {text:'Pembayaran aktual dicocokkan dengan bukti, dan status lunas ditetapkan oleh Admin Utama.',roles:[A]},
  'Cek tim resmi dan daftar revisi yang belum selesai.']),
  checklist('CL-03','Pendaftaran mandiri official','Pendaftaran',[F,G],[
- 'Event dan persyaratan telah dibaca, batas waktu diperiksa.',
+ 'Event dan PDF tata tertib telah dibaca, batas waktu diperiksa.',
  'Nama tim, nomor WhatsApp resmi, pemain dan pendamping diisi benar.',
  'Foto, dokumen dan bukti pembayaran sesuai persyaratan serta izin anggota/wali.',
  'Pendaftaran berhasil; nomor penerimaan dan tautan privat disimpan.',
