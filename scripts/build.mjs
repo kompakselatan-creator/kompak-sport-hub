@@ -1,4 +1,6 @@
+import {checkManual} from './manual-check.mjs';
 import {cp,mkdir,rm,writeFile,readFile} from 'node:fs/promises';
+await checkManual();
 let env={};try{for(const line of (await readFile('.env','utf8')).split(/\r?\n/)){const m=line.match(/^([A-Z_]+)=(.*)$/);if(m)env[m[1]]=m[2].trim();}}catch{}
 const url=process.env.SUPABASE_URL||env.SUPABASE_URL||'',key=process.env.SUPABASE_PUBLISHABLE_KEY||env.SUPABASE_PUBLISHABLE_KEY||'';
 const captchaSiteKey=process.env.KSH_TURNSTILE_SITE_KEY||env.KSH_TURNSTILE_SITE_KEY||'';

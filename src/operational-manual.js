@@ -1,13 +1,16 @@
 // Reference procedures proposed for adoption by KOMPAK. No workflow/RPC changes.
 // Content is public source code: never include credentials, actual personal data or confidential instructions.
-export const MANUAL_VERSION='2.1.0';
+import {GUIDE_RELEASE} from './role-workflows.js';
+export const MANUAL_VERSION=GUIDE_RELEASE.version;
 export const MANUAL_NOTICE='Rancangan SOP internal; berlaku setelah disetujui pengurus KOMPAK. Sesuaikan dengan regulasi event dan keputusan technical meeting. Checklist bukan persetujuan sistem, bukti transaksi, atau dokumen yang sudah disahkan.';
 export const MANUAL_TABS=[
+ ['workflow','Alur kerja'],
  ['usage','Panduan penggunaan'],
  ['sop','SOP turnamen'],
  ['roles','Tugas & wewenang'],
  ['checklists','Checklist operasional'],
- ['maintenance','Pemeliharaan & keberlanjutan']
+ ['maintenance','Pemeliharaan & keberlanjutan'],
+ ['release','Pembaruan versi']
 ];
 const A='admin',P='panitia',O='operator',F='participant',G='public';
 const INTERNAL=[A,P,O],TEAM=[A,P,F],ALL=[A,P,O,F,G];
@@ -144,7 +147,7 @@ export const MAINTENANCE=[
  'Laporkan kepada panitia/Admin. Admin memeriksa status deployment, database dan log dengan akses berwenang. Setelah pulih, cocokkan catatan dengan data tersimpan sebelum melanjutkan.'], 'Register insiden, penanggung jawab, tindakan dan status penyelesaian.'),
  maintain('M-04','Pembaruan aplikasi dan pengujian regresi',[A],[
  'Simpan commit versi stabil dan cadangan database/Storage. Uji perubahan di staging dengan data fiktif; periksa hak peran, registrasi, revisi, drawing, pertandingan, cetak dan PWA.',
- 'Untuk V2.1.0 jalankan migrasi tambahan 202612310010_v21_sync_rules.sql apabila basis V2.0 sudah terpasang. Gunakan konfigurasi Pages sebelumnya; jangan ulang migrasi historis.',
+ 'V2.1.1 hanya menyempurnakan panduan. Tidak perlu SQL baru jika V2.1.0 sudah terpasang. Jika masih V2.0, pasang migrasi 202612310010_v21_sync_rules.sql terlebih dahulu. Jangan ulang migrasi historis.',
  'Push source yang telah diuji ke main satu kali. Periksa deployment dan versi aplikasi, refresh PWA dan lakukan uji penerimaan tanpa mengubah data event asli.',
  'Jika perlu rollback, gunakan versi source yang kompatibel dengan skema aktif. Jangan rollback database tanpa rencana rekonsiliasi dan persetujuan.'], 'Catatan versi, commit, deployment dan hasil uji penerimaan.'),
  maintain('M-05','Pengamanan akun dan perlindungan data',[A,P,O,F],[
@@ -157,7 +160,7 @@ export const MAINTENANCE=[
  'Uji pengganti dapat mengelola event, melihat laporan, mengelola akun dan melakukan backup. Baru setelah akses pengganti diverifikasi, cabut akses pengurus lama sesuai keputusan. Jangan berbagi password/secret dalam berita acara.'], 'Berita acara serah terima, daftar aset dan checklist akses teruji.'),
  maintain('M-07','Peninjauan SOP dan pengelolaan arsip',[A,P,O],[
  'Evaluasi setiap event: kendala, waktu proses, sengketa, perangkat, laporan dan tindak lanjut. Catat usulan perubahan regulasi/SOP.',
- 'Pengurus menyetujui perubahan dan tanggal berlaku. Sinkronkan pedoman dalam aplikasi dengan regulasi dan fitur; beri nomor versi serta informasi kepada petugas.',
+ 'Pengurus menyetujui perubahan dan tanggal berlaku. Sinkronkan pedoman, alur kerja tiap peran, FAQ, checklist dan SOP dengan regulasi dan fitur. Pengembang memperbarui versi rilis, menjalankan manual:review setelah pemeriksaan dan manual:check sebelum build. Informasikan perubahan kepada petugas.',
  'Pisahkan referensi SOP dari bukti aktual. Simpan laporan yang disahkan dan dokumen dengan akses yang sesuai; periksa retensi dan pemusnahan data sesuai keputusan organisasi.'], 'Register perubahan SOP, evaluasi, keputusan dan arsip final.')
 ];
 const checklist=(id,title,stage,roles,items)=>({id,title,stage,roles,items:items.map((item,i)=>({id:'i'+(i+1),text:typeof item==='string'?item:item.text,roles:typeof item==='string'?roles:item.roles}))});

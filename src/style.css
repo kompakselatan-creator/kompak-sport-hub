@@ -246,3 +246,21 @@
 .rules-panel .muted{margin-top:3px}
 @media(max-width:480px){.rules-panel button{width:100%}}
 @media print{.sync-status,.sync-form-note,.rules-panel button{display:none!important}}
+
+/* V2.1.1: role-specific ordered workflows. Maintain current KOMPAK design and print styles. */
+.workflow-overview{margin-bottom:1rem}
+.workflow-filter{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap}
+.workflow-filter label{flex:1 1 230px;max-width:390px}
+.workflow-filter small{padding-bottom:.45rem}
+.workflow-heading{display:flex;align-items:flex-start;gap:.8rem}
+.workflow-heading h3{margin:.15rem 0 0;line-height:1.35;overflow-wrap:anywhere}
+.workflow-number{flex:0 0 2.05rem;height:2.05rem;display:grid;place-items:center;font-weight:800;border-radius:.75rem;background:#e7f0e8;color:#174638}
+.workflow-path{padding:.75rem .9rem;border:1px solid #dbe4dc;border-radius:.6rem;overflow-wrap:anywhere}
+.workflow-path small{font-weight:700}.workflow-path p{margin:.3rem 0 0}
+.workflow-step h4{margin:.25rem 0 0;font-size:1rem}
+.workflow-step ol{padding-left:1.5rem;line-height:1.6;margin:.3rem 0}
+.workflow-step li+li{margin-top:.35rem}
+.workflow-result{border-left:3px solid #568261;padding:.65rem .9rem;background:#eff5f0;border-radius:.4rem;color:#234630}
+.workflow-result p{margin:.2rem 0}
+@media(max-width:600px){.workflow-filter label{max-width:none}.workflow-heading{gap:.6rem}.workflow-step ol{padding-left:1.2rem}}
+@media print{.workflow-step{break-inside:auto!important;page-break-inside:auto!important}.workflow-heading,.workflow-path{break-after:avoid}.workflow-result,.workflow-number,.workflow-path{background:white!important;color:black!important;border:1px solid #bbb}.workflow-overview{display:none!important}}
